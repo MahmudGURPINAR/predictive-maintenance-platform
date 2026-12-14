@@ -1,0 +1,14 @@
+# Predictive Maintenance Platform - Asama 1 ML Bagimliliklari (Python 3.13.5 dogrulandi)
+# NVIDIA GPU (CUDA 12.6) destekli PyTorch kurulumu icin opsiyonel komut:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu126
+
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.10.0
+xgboost==3.4.1
+lightgbm==4.7.0
+imbalanced-learn==0.14.2
+shap==0.54.1
+joblib==1.6.0
+torch>=2.14.1
