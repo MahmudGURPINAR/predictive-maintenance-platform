@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --scada-bg: #0b1120;
+  --scada-surface: #111827;
+  --scada-card: #162032;
+  --scada-border: #1e293b;
+  --scada-border-strong: #334155;
+  --scada-text: #f1f5f9;
+  --scada-muted: #94a3b8;
+  --scada-green: #10b981;
+  --scada-yellow: #f59e0b;
+  --scada-red: #ef4444;
+  --scada-accent: #38bdf8;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--scada-bg);
+    color: var(--scada-text);
+    font-family:
+      "Inter",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+  }
+
+  * {
+    border-color: var(--scada-border);
+  }
+}
+
+.scada-panel {
+  background-color: var(--scada-surface);
+  border: 1px solid var(--scada-border);
+  border-radius: 0.75rem;
+}
+
+.scada-card {
+  background-color: var(--scada-card);
+  border: 1px solid var(--scada-border);
+  border-radius: 0.75rem;
+}
+
+.telemetry-num {
+  font-variant-numeric: tabular-nums;
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    "Liberation Mono",
+    "Courier New",
+    monospace;
+}
+
+.scada-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Endüstriyel koyu kaydırma çubuğu */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b1120;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
