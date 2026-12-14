@@ -247,6 +247,7 @@ def create_app(
     project_root: str | Path | None = None,
     engine: PredictiveMaintenanceEngine | None = None,
     simulator_controller: SimulatorControllerProtocol | None = None,
+    attach_default_simulator: bool = True,
 ) -> FastAPI:
     """Create the FastAPI application without triggering import-time side effects."""
 
@@ -261,7 +262,6 @@ def create_app(
             else PredictiveMaintenanceEngine(project_root=project_root)
         )
         ws_manager = ConnectionManager()
-        sim_hook = SimulatorHookManager(controller=simulator_controller)
 
         async def ingest_telemetry(payload: TelemetryIn) -> PredictionResult:
             prediction, alarm_transition = await asyncio.to_thread(
@@ -298,6 +298,17 @@ def create_app(
                 )
             )
             return prediction
+
+        effective_controller: SimulatorControllerProtocol | None = simulator_controller
+        if effective_controller is None and attach_default_simulator:
+            from simulator.replay_stream import FleetReplaySimulator
+
+            effective_controller = FleetReplaySimulator(
+                ingest_fn=ingest_telemetry,
+                project_root=project_root,
+            )
+
+        sim_hook = SimulatorHookManager(controller=effective_controller)
 
         application.state.db = db_manager
         application.state.engine = decision_engine
