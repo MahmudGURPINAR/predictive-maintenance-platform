@@ -1,13 +1,9 @@
-import {
-  FlaskConical,
-  RefreshCw,
-  SlidersHorizontal,
-  WifiOff,
-} from "lucide-react";
+import { FlaskConical, RefreshCw, WifiOff } from "lucide-react";
 import { useCallback, useState } from "react";
 import { FleetOverviewTab } from "./components/FleetOverviewTab";
 import { MachineDetailTab } from "./components/MachineDetailTab";
 import { TopNav } from "./components/TopNav";
+import { WhatIfCostTab } from "./components/WhatIfCostTab";
 import {
   MACHINE_CATALOG,
   MACHINE_MAP,
@@ -17,28 +13,6 @@ import {
 } from "./constants/machines";
 import { useLiveFleet } from "./hooks/useLiveFleet";
 import { API_BASE_URL, WS_LIVE_URL } from "./services/api";
-
-const PLACEHOLDER_TAB_META: Record<
-  Exclude<TabId, "fleet" | "detail">,
-  {
-    title: string;
-    subtitle: string;
-    nextStepLabel: string;
-  }
-> = {
-  whatif: {
-    title: "What-If & Maliyet/ROI Simülatörü",
-    subtitle:
-      "İnteraktif sensör sürgüleri (/api/v1/what-if) ve dinamik FN/FP eşik optimizasyonu (/api/v1/cost-simulation)",
-    nextStepLabel: "Adım 4-4 kapsamında tam bileşenle etkinleştirilecek",
-  },
-  models: {
-    title: "Model Laboratuvarı",
-    subtitle:
-      "4 RUL model kıyası (RF, XGBoost, LightGBM, PyTorch LSTM), arıza sınıflandırıcıları ve karmaşıklık matrisleri",
-    nextStepLabel: "Adım 4-5 kapsamında tam bileşenle etkinleştirilecek",
-  },
-};
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>("fleet");
@@ -152,30 +126,34 @@ export function App() {
           />
         )}
 
-        {/* Sekme 3–4 Kabuk Yer Tutucuları (Adım 4-4..4-5'te değiştirilecek) */}
-        {(activeTab === "whatif" || activeTab === "models") && (
+        {/* Sekme 3: What-If & Maliyet/ROI Simülatörü */}
+        {activeTab === "whatif" && (
+          <WhatIfCostTab
+            machines={machines}
+            selectedMachineId={selectedMachineId}
+          />
+        )}
+
+        {/* Sekme 4 Kabuk Yer Tutucusu (Adım 4-5'te değiştirilecek) */}
+        {activeTab === "models" && (
           <section className="scada-panel scada-grid-bg p-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
               <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400">
-                  {activeTab === "whatif" && (
-                    <SlidersHorizontal className="h-5 w-5" />
-                  )}
-                  {activeTab === "models" && (
-                    <FlaskConical className="h-5 w-5" />
-                  )}
+                  <FlaskConical className="h-5 w-5" />
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold text-slate-100">
-                    {PLACEHOLDER_TAB_META[activeTab].title}
+                    Model Laboratuvarı
                   </h2>
                   <p className="mt-0.5 text-sm text-slate-400">
-                    {PLACEHOLDER_TAB_META[activeTab].subtitle}
+                    4 RUL model kıyası (RF, XGBoost, LightGBM, PyTorch LSTM),
+                    arıza sınıflandırıcıları ve karmaşıklık matrisleri
                   </p>
                 </div>
               </div>
               <span className="inline-flex items-center rounded-md border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
-                {PLACEHOLDER_TAB_META[activeTab].nextStepLabel}
+                Adım 4-5 kapsamında tam bileşenle etkinleştirilecek
               </span>
             </div>
 
