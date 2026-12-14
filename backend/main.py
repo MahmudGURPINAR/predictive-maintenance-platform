@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import threading
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -254,72 +255,167 @@ def create_app(
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         db_manager = DatabaseManager(database_url=database_url)
-        db_manager.init_db()
-
-        decision_engine = (
-            engine
-            if engine is not None
-            else PredictiveMaintenanceEngine(project_root=project_root)
-        )
         ws_manager = ConnectionManager()
+        stale_epoch_sentinel = object()
+        epoch_lock = threading.Lock()
+        runtime_state: dict[str, Any] = {"epoch": 0, "closing": False}
+        in_flight_futs: set[asyncio.Future[Any]] = set()
+        sim_hook: SimulatorHookManager | None = None
 
-        async def ingest_telemetry(payload: TelemetryIn) -> PredictionResult:
-            prediction, alarm_transition = await asyncio.to_thread(
-                decision_engine.evaluate_telemetry,
-                payload,
-            )
-            await asyncio.to_thread(db_manager.save_telemetry, prediction)
-
-            if alarm_transition is not None:
-                alarm_out = await asyncio.to_thread(
-                    db_manager.save_alarm,
-                    prediction,
-                    alarm_transition.previous_status,
-                    alarm_transition.severity,
-                    alarm_transition.message,
-                )
-                prediction = prediction.model_copy(update={"alarm_id": alarm_out.id})
-                with decision_engine._lock:
-                    if prediction.machine_id in decision_engine._fleet_latest:
-                        decision_engine._fleet_latest[prediction.machine_id] = (
-                            prediction.model_copy(deep=True)
-                        )
-                await ws_manager.broadcast(
-                    WSLiveMessage(
-                        event="alarm",
-                        payload=alarm_out.model_dump(mode="json"),
-                    )
+        def _is_epoch_active(expected_epoch: int) -> bool:
+            with epoch_lock:
+                return (
+                    not runtime_state["closing"]
+                    and runtime_state["epoch"] == expected_epoch
                 )
 
-            await ws_manager.broadcast(
-                WSLiveMessage(
-                    event="telemetry_update",
-                    payload=prediction.model_dump(mode="json"),
-                )
-            )
-            return prediction
+        async def _run_tracked_thread(
+            fn: Callable[..., Any],
+            *args: Any,
+            expected_epoch: int | None = None,
+            **kwargs: Any,
+        ) -> Any:
+            loop = asyncio.get_running_loop()
 
-        effective_controller: SimulatorControllerProtocol | None = simulator_controller
-        if effective_controller is None and attach_default_simulator:
-            from simulator.replay_stream import FleetReplaySimulator
+            def _guarded() -> Any:
+                if expected_epoch is not None and not _is_epoch_active(expected_epoch):
+                    return stale_epoch_sentinel
+                return fn(*args, **kwargs)
 
-            effective_controller = FleetReplaySimulator(
-                ingest_fn=ingest_telemetry,
-                project_root=project_root,
-            )
+            exec_fut = loop.run_in_executor(None, _guarded)
+            in_flight_futs.add(exec_fut)
 
-        sim_hook = SimulatorHookManager(controller=effective_controller)
+            def _on_done(fut: asyncio.Future[Any]) -> None:
+                in_flight_futs.discard(fut)
+                if not fut.cancelled():
+                    fut.exception()
 
-        application.state.db = db_manager
-        application.state.engine = decision_engine
-        application.state.ws_manager = ws_manager
-        application.state.simulator = sim_hook
-        application.state.ingest_telemetry = ingest_telemetry
+            exec_fut.add_done_callback(_on_done)
+            return await asyncio.shield(exec_fut)
+
+        async def _drain_in_flight_threads() -> None:
+            while in_flight_futs:
+                pending = list(in_flight_futs)
+                await asyncio.gather(*pending, return_exceptions=True)
+                for fut in pending:
+                    if fut.done():
+                        in_flight_futs.discard(fut)
 
         try:
+            db_manager.init_db()
+
+            decision_engine = (
+                engine
+                if engine is not None
+                else PredictiveMaintenanceEngine(project_root=project_root)
+            )
+
+            async def reset_runtime_all() -> None:
+                with epoch_lock:
+                    runtime_state["epoch"] += 1
+                await _drain_in_flight_threads()
+                await asyncio.to_thread(decision_engine.reset_runtime_state)
+                await asyncio.to_thread(db_manager.clear_runtime_data)
+
+            async def ingest_telemetry(payload: TelemetryIn) -> PredictionResult:
+                with epoch_lock:
+                    if runtime_state["closing"]:
+                        raise asyncio.CancelledError("Application is shutting down.")
+                    call_epoch = int(runtime_state["epoch"])
+
+                eval_result = await _run_tracked_thread(
+                    decision_engine.evaluate_telemetry,
+                    payload,
+                    expected_epoch=call_epoch,
+                )
+                if eval_result is stale_epoch_sentinel:
+                    raise asyncio.CancelledError(
+                        "Telemetry epoch invalidated before evaluation."
+                    )
+
+                prediction, alarm_transition = eval_result
+                if not _is_epoch_active(call_epoch):
+                    return prediction
+
+                saved = await _run_tracked_thread(
+                    db_manager.save_telemetry,
+                    prediction,
+                    expected_epoch=call_epoch,
+                )
+                if saved is stale_epoch_sentinel or not _is_epoch_active(call_epoch):
+                    return prediction
+
+                if alarm_transition is not None:
+                    alarm_out = await _run_tracked_thread(
+                        db_manager.save_alarm,
+                        prediction,
+                        alarm_transition.previous_status,
+                        alarm_transition.severity,
+                        alarm_transition.message,
+                        expected_epoch=call_epoch,
+                    )
+                    if alarm_out is stale_epoch_sentinel or not _is_epoch_active(call_epoch):
+                        return prediction
+
+                    prediction = prediction.model_copy(update={"alarm_id": alarm_out.id})
+                    if not _is_epoch_active(call_epoch):
+                        return prediction
+
+                    with decision_engine._lock:
+                        if (
+                            _is_epoch_active(call_epoch)
+                            and prediction.machine_id in decision_engine._fleet_latest
+                        ):
+                            decision_engine._fleet_latest[prediction.machine_id] = (
+                                prediction.model_copy(deep=True)
+                            )
+                    if not _is_epoch_active(call_epoch):
+                        return prediction
+
+                    await ws_manager.broadcast(
+                        WSLiveMessage(
+                            event="alarm",
+                            payload=alarm_out.model_dump(mode="json"),
+                        )
+                    )
+
+                if not _is_epoch_active(call_epoch):
+                    return prediction
+
+                await ws_manager.broadcast(
+                    WSLiveMessage(
+                        event="telemetry_update",
+                        payload=prediction.model_dump(mode="json"),
+                    )
+                )
+                return prediction
+
+            effective_controller: SimulatorControllerProtocol | None = simulator_controller
+            if effective_controller is None and attach_default_simulator:
+                from simulator.replay_stream import FleetReplaySimulator
+
+                effective_controller = FleetReplaySimulator(
+                    ingest_fn=ingest_telemetry,
+                    project_root=project_root,
+                )
+
+            sim_hook = SimulatorHookManager(controller=effective_controller)
+
+            application.state.db = db_manager
+            application.state.engine = decision_engine
+            application.state.ws_manager = ws_manager
+            application.state.simulator = sim_hook
+            application.state.ingest_telemetry = ingest_telemetry
+            application.state.reset_runtime_all = reset_runtime_all
+
             yield
         finally:
-            await sim_hook.shutdown()
+            with epoch_lock:
+                runtime_state["closing"] = True
+                runtime_state["epoch"] += 1
+            if sim_hook is not None:
+                await sim_hook.shutdown()
+            await _drain_in_flight_threads()
             await ws_manager.close_all()
             await asyncio.to_thread(db_manager.dispose)
 
@@ -391,6 +487,14 @@ def create_app(
             return await request.app.state.ingest_telemetry(payload)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except asyncio.CancelledError as exc:
+            current_task = asyncio.current_task()
+            if current_task is not None and current_task.cancelling() > 0:
+                raise
+            raise HTTPException(
+                status_code=503,
+                detail="Telemetry ingestion interrupted by reset or shutdown.",
+            ) from exc
 
     @application.get(
         "/api/v1/fleet",
@@ -505,13 +609,11 @@ def create_app(
         request: Request,
     ) -> SimulatorStatusResponse:
         decision_engine: PredictiveMaintenanceEngine = request.app.state.engine
-        db_manager: DatabaseManager = request.app.state.db
         ws_manager: ConnectionManager = request.app.state.ws_manager
         sim_hook: SimulatorHookManager = request.app.state.simulator
 
         async def _on_reset() -> None:
-            await asyncio.to_thread(decision_engine.reset_runtime_state)
-            await asyncio.to_thread(db_manager.clear_runtime_data)
+            await request.app.state.reset_runtime_all()
 
         try:
             status_resp = await sim_hook.handle_control(
