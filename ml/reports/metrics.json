@@ -190,5 +190,413 @@
         "importance": 0.004928924966663465
       }
     ]
+  },
+  "ai4i_fault": {
+    "best_binary_model": "xgboost_weighted",
+    "best_binary_strategy": "scale_pos_weight",
+    "best_multiclass_model": "xgboost_mc",
+    "selection_metric_binary": "val_f1",
+    "selection_metric_multiclass": "val_macro_f1",
+    "optimal_threshold": 0.09,
+    "n_features": 9,
+    "split_counts": {
+      "train": 7000,
+      "val": 1500,
+      "test": 1500
+    },
+    "binary_comparison": [
+      {
+        "model_key": "random_forest_weighted",
+        "display_name": "Random Forest (Class Weight)",
+        "model_family": "random_forest",
+        "imbalance_strategy": "class_weight",
+        "val_metrics": {
+          "threshold": 0.5,
+          "f1": 0.8627450980392157,
+          "recall": 0.8627450980392157,
+          "precision": 0.8627450980392157,
+          "roc_auc": 0.9906629318394025,
+          "pr_auc": 0.92850198487521,
+          "confusion_matrix": [
+            [
+              1442,
+              7
+            ],
+            [
+              7,
+              44
+            ]
+          ],
+          "tn": 1442,
+          "fp": 7,
+          "fn": 7,
+          "tp": 44
+        },
+        "val_optimal_threshold": 0.16,
+        "val_optimal_cost": 194500.0,
+        "train_time_sec": 0.4614
+      },
+      {
+        "model_key": "random_forest_smote",
+        "display_name": "Random Forest (SMOTE)",
+        "model_family": "random_forest",
+        "imbalance_strategy": "smote",
+        "val_metrics": {
+          "threshold": 0.5,
+          "f1": 0.7787610619469026,
+          "recall": 0.8627450980392157,
+          "precision": 0.7096774193548387,
+          "roc_auc": 0.9854395864626044,
+          "pr_auc": 0.8910342971073029,
+          "confusion_matrix": [
+            [
+              1431,
+              18
+            ],
+            [
+              7,
+              44
+            ]
+          ],
+          "tn": 1431,
+          "fp": 18,
+          "fn": 7,
+          "tp": 44
+        },
+        "val_optimal_threshold": 0.29,
+        "val_optimal_cost": 241500.0,
+        "train_time_sec": 0.6887
+      },
+      {
+        "model_key": "xgboost_weighted",
+        "display_name": "XGBoost (Scale Pos Weight)",
+        "model_family": "xgboost",
+        "imbalance_strategy": "scale_pos_weight",
+        "val_metrics": {
+          "threshold": 0.5,
+          "f1": 0.8712871287128713,
+          "recall": 0.8627450980392157,
+          "precision": 0.88,
+          "roc_auc": 0.9913395309814748,
+          "pr_auc": 0.8879130922557787,
+          "confusion_matrix": [
+            [
+              1443,
+              6
+            ],
+            [
+              7,
+              44
+            ]
+          ],
+          "tn": 1443,
+          "fp": 6,
+          "fn": 7,
+          "tp": 44
+        },
+        "val_optimal_threshold": 0.09,
+        "val_optimal_cost": 208500.0,
+        "train_time_sec": 1.9677
+      },
+      {
+        "model_key": "xgboost_smote",
+        "display_name": "XGBoost (SMOTE)",
+        "model_family": "xgboost",
+        "imbalance_strategy": "smote",
+        "val_metrics": {
+          "threshold": 0.5,
+          "f1": 0.7627118644067796,
+          "recall": 0.8823529411764706,
+          "precision": 0.6716417910447762,
+          "roc_auc": 0.9890255619155875,
+          "pr_auc": 0.9137929193846208,
+          "confusion_matrix": [
+            [
+              1427,
+              22
+            ],
+            [
+              6,
+              45
+            ]
+          ],
+          "tn": 1427,
+          "fp": 22,
+          "fn": 6,
+          "tp": 45
+        },
+        "val_optimal_threshold": 0.11,
+        "val_optimal_cost": 229000.0,
+        "train_time_sec": 0.2269
+      },
+      {
+        "model_key": "lightgbm_weighted",
+        "display_name": "LightGBM (Class Weight)",
+        "model_family": "lightgbm",
+        "imbalance_strategy": "class_weight",
+        "val_metrics": {
+          "threshold": 0.5,
+          "f1": 0.86,
+          "recall": 0.8431372549019608,
+          "precision": 0.8775510204081632,
+          "roc_auc": 0.9917590224495596,
+          "pr_auc": 0.9207304464885393,
+          "confusion_matrix": [
+            [
+              1443,
+              6
+            ],
+            [
+              8,
+              43
+            ]
+          ],
+          "tn": 1443,
+          "fp": 6,
+          "fn": 8,
+          "tp": 43
+        },
+        "val_optimal_threshold": 0.09,
+        "val_optimal_cost": 319500.0,
+        "train_time_sec": 0.337
+      },
+      {
+        "model_key": "lightgbm_smote",
+        "display_name": "LightGBM (SMOTE)",
+        "model_family": "lightgbm",
+        "imbalance_strategy": "smote",
+        "val_metrics": {
+          "threshold": 0.5,
+          "f1": 0.8411214953271028,
+          "recall": 0.8823529411764706,
+          "precision": 0.8035714285714286,
+          "roc_auc": 0.9900810565772202,
+          "pr_auc": 0.9242986036680922,
+          "confusion_matrix": [
+            [
+              1438,
+              11
+            ],
+            [
+              6,
+              45
+            ]
+          ],
+          "tn": 1438,
+          "fp": 11,
+          "fn": 6,
+          "tp": 45
+        },
+        "val_optimal_threshold": 0.06,
+        "val_optimal_cost": 238500.0,
+        "train_time_sec": 0.4069
+      }
+    ],
+    "binary_test_metrics_default_050": {
+      "threshold": 0.5,
+      "f1": 0.7843137254901961,
+      "recall": 0.7843137254901961,
+      "precision": 0.7843137254901961,
+      "roc_auc": 0.9791066184928078,
+      "pr_auc": 0.8175326700525581,
+      "confusion_matrix": [
+        [
+          1438,
+          11
+        ],
+        [
+          11,
+          40
+        ]
+      ],
+      "tn": 1438,
+      "fp": 11,
+      "fn": 11,
+      "tp": 40,
+      "test_cost": 566500.0
+    },
+    "binary_test_metrics_optimal": {
+      "threshold": 0.09,
+      "f1": 0.5874125874125874,
+      "recall": 0.8235294117647058,
+      "precision": 0.45652173913043476,
+      "roc_auc": 0.9791066184928078,
+      "pr_auc": 0.8175326700525581,
+      "confusion_matrix": [
+        [
+          1399,
+          50
+        ],
+        [
+          9,
+          42
+        ]
+      ],
+      "tn": 1399,
+      "fp": 50,
+      "fn": 9,
+      "tp": 42,
+      "test_cost": 525000.0,
+      "test_savings_amount": 41500.0,
+      "test_savings_pct": 7.325684024713151
+    },
+    "multiclass_comparison": [
+      {
+        "model_key": "random_forest_mc",
+        "display_name": "Random Forest (5-Class)",
+        "val_macro_f1": 0.7620422372952486,
+        "val_weighted_f1": 0.9842547605316345,
+        "val_macro_recall": 0.8253968253968254,
+        "val_accuracy": 0.980653769179453,
+        "train_time_sec": 0.4903
+      },
+      {
+        "model_key": "xgboost_mc",
+        "display_name": "XGBoost (5-Class)",
+        "val_macro_f1": 0.7886066722552666,
+        "val_weighted_f1": 0.9888201014851269,
+        "val_macro_recall": 0.8146911663216011,
+        "val_accuracy": 0.9886591060707138,
+        "train_time_sec": 0.8096
+      },
+      {
+        "model_key": "lightgbm_mc",
+        "display_name": "LightGBM (5-Class)",
+        "val_macro_f1": 0.758150758061072,
+        "val_weighted_f1": 0.989130756542514,
+        "val_macro_recall": 0.7848861283643892,
+        "val_accuracy": 0.9906604402935291,
+        "train_time_sec": 1.2745
+      }
+    ],
+    "multiclass_test_metrics": {
+      "macro_f1": 0.7586958624631754,
+      "weighted_f1": 0.9839950196386662,
+      "macro_recall": 0.7688060731538993,
+      "accuracy": 0.9813084112149533,
+      "class_names": [
+        "Normal",
+        "TWF",
+        "HDF",
+        "PWF",
+        "OSF"
+      ],
+      "confusion_matrix": [
+        [
+          1430,
+          15,
+          3,
+          1,
+          0
+        ],
+        [
+          7,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          16,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          12,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          12
+        ]
+      ],
+      "per_class": {
+        "Normal": {
+          "precision": 0.9937456567060459,
+          "recall": 0.9868875086266391,
+          "f1": 0.9903047091412742,
+          "support": 1449
+        },
+        "TWF": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "HDF": {
+          "precision": 0.8421052631578947,
+          "recall": 1.0,
+          "f1": 0.9142857142857143,
+          "support": 16
+        },
+        "PWF": {
+          "precision": 0.9230769230769231,
+          "recall": 0.8571428571428571,
+          "f1": 0.8888888888888888,
+          "support": 14
+        },
+        "OSF": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 12
+        }
+      }
+    },
+    "feature_importance": [
+      {
+        "feature": "torque",
+        "label": "Tork [Nm]",
+        "importance": 0.22813553510391385
+      },
+      {
+        "feature": "rpm",
+        "label": "Dönüş Hızı [rpm]",
+        "importance": 0.20909895820743987
+      },
+      {
+        "feature": "tool_wear",
+        "label": "Takım Aşınması [dk]",
+        "importance": 0.15428293354798409
+      },
+      {
+        "feature": "mech_power",
+        "label": "Mekanik Güç İndeksi (Tork × RPM)",
+        "importance": 0.12795635068245859
+      },
+      {
+        "feature": "temp_diff",
+        "label": "Sıcaklık Farkı (Proses - Hava) [K]",
+        "importance": 0.1023782382718157
+      },
+      {
+        "feature": "wear_torque",
+        "label": "Aşınma-Tork Yükü (Aşınma × Tork)",
+        "importance": 0.0858754549238543
+      },
+      {
+        "feature": "air_temp",
+        "label": "Ortam Hava Sıcaklığı [K]",
+        "importance": 0.0352442390101571
+      },
+      {
+        "feature": "process_temp",
+        "label": "Proses Sıcaklığı [K]",
+        "importance": 0.03226279966071023
+      },
+      {
+        "feature": "type_code",
+        "label": "Ürün Kalite Tipi (L/M/H)",
+        "importance": 0.024765490591666293
+      }
+    ]
   }
 }
