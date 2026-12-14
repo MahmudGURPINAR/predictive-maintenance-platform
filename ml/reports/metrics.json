@@ -1,0 +1,194 @@
+{
+  "nasa_rul": {
+    "best_model": "lstm",
+    "best_tree_model": "xgboost",
+    "selection_metric": "val_rmse",
+    "rul_cap": 125,
+    "seq_len": 20,
+    "n_features": 107,
+    "train_units_count": 80,
+    "val_units_count": 20,
+    "test_units_count": 100,
+    "torch_device": "cuda (NVIDIA GeForce RTX 4060 Laptop GPU)",
+    "models": {
+      "random_forest": {
+        "display_name": "Random Forest",
+        "model_family": "tree",
+        "val_metrics": {
+          "rmse": 15.288099977440583,
+          "r2": 0.8656898519264755,
+          "nasa_score": 22883.43195559921,
+          "mae": 10.97712017937326,
+          "n_samples": 4070
+        },
+        "test_metrics": {
+          "rmse": 17.5020378124974,
+          "r2": 0.8092486910719043,
+          "nasa_score": 925.7476215476617,
+          "mae": 12.231825683864551,
+          "n_samples": 100
+        },
+        "train_time_sec": 1.4006
+      },
+      "xgboost": {
+        "display_name": "XGBoost",
+        "model_family": "tree",
+        "val_metrics": {
+          "rmse": 14.833577709860204,
+          "r2": 0.8735573405099814,
+          "nasa_score": 21083.64824817395,
+          "mae": 10.403693362719011,
+          "n_samples": 4070
+        },
+        "test_metrics": {
+          "rmse": 17.06374128506225,
+          "r2": 0.8186828822156635,
+          "nasa_score": 788.9980474883891,
+          "mae": 12.385087822675706,
+          "n_samples": 100
+        },
+        "train_time_sec": 4.0535
+      },
+      "lightgbm": {
+        "display_name": "LightGBM",
+        "model_family": "tree",
+        "val_metrics": {
+          "rmse": 14.836045218663884,
+          "r2": 0.8735152705075285,
+          "nasa_score": 21046.804156716375,
+          "mae": 10.380347690102258,
+          "n_samples": 4070
+        },
+        "test_metrics": {
+          "rmse": 17.360120080508704,
+          "r2": 0.8123296167276057,
+          "nasa_score": 909.223740974582,
+          "mae": 12.416976980217969,
+          "n_samples": 100
+        },
+        "train_time_sec": 1.2852
+      },
+      "lstm": {
+        "display_name": "PyTorch LSTM",
+        "model_family": "deep_learning",
+        "val_metrics": {
+          "rmse": 12.203455308048676,
+          "r2": 0.9144209562150061,
+          "nasa_score": 10602.375932813435,
+          "mae": 8.041919583096844,
+          "n_samples": 4070
+        },
+        "test_metrics": {
+          "rmse": 15.482917651069082,
+          "r2": 0.850721968661931,
+          "nasa_score": 560.0993573406736,
+          "mae": 10.765870480537414,
+          "n_samples": 100
+        },
+        "train_time_sec": 19.5285
+      }
+    },
+    "feature_importance": [
+      {
+        "feature": "s4_roll_mean_5",
+        "label": "Alçak Basınç Türbini Çıkış Sıcaklığı (T50) — 5 Döngü Ort.",
+        "importance": 0.36644249351763036
+      },
+      {
+        "feature": "s11_roll_mean_5",
+        "label": "Yüksek Basınç Kompresörü Statik Basıncı (Ps30) — 5 Döngü Ort.",
+        "importance": 0.18912258329946185
+      },
+      {
+        "feature": "s15_roll_mean_5",
+        "label": "Bypass Oranı (BPR) — 5 Döngü Ort.",
+        "importance": 0.09042114566374611
+      },
+      {
+        "feature": "s9_roll_mean_5",
+        "label": "Fiziksel Çekirdek Hızı (Nc) — 5 Döngü Ort.",
+        "importance": 0.046163125815032756
+      },
+      {
+        "feature": "s3_roll_mean_20",
+        "label": "Yüksek Basınç Kompresörü Çıkış Sıcaklığı (T30) — 20 Döngü Ort.",
+        "importance": 0.028018604350239815
+      },
+      {
+        "feature": "s21_roll_mean_5",
+        "label": "Alçak Basınç Türbini Soğutma Havası (W32) — 5 Döngü Ort.",
+        "importance": 0.02226476695043932
+      },
+      {
+        "feature": "s2_roll_mean_5",
+        "label": "Alçak Basınç Kompresörü Çıkış Sıcaklığı (T24) — 5 Döngü Ort.",
+        "importance": 0.016200216132166673
+      },
+      {
+        "feature": "s3_roll_mean_5",
+        "label": "Yüksek Basınç Kompresörü Çıkış Sıcaklığı (T30) — 5 Döngü Ort.",
+        "importance": 0.015164822939132204
+      },
+      {
+        "feature": "s20_roll_mean_5",
+        "label": "Yüksek Basınç Türbini Soğutma Havası (W31) — 5 Döngü Ort.",
+        "importance": 0.014445924814986442
+      },
+      {
+        "feature": "s6_roll_std_20",
+        "label": "Bypass Kanalı Toplam Basıncı (P15) — 20 Döngü Std.",
+        "importance": 0.014400823657653529
+      },
+      {
+        "feature": "s9",
+        "label": "Fiziksel Çekirdek Hızı (Nc)",
+        "importance": 0.013086557101630375
+      },
+      {
+        "feature": "s9_roll_mean_20",
+        "label": "Fiziksel Çekirdek Hızı (Nc) — 20 Döngü Ort.",
+        "importance": 0.009104068191590535
+      },
+      {
+        "feature": "s7_roll_mean_5",
+        "label": "Yüksek Basınç Kompresörü Çıkış Basıncı (P30) — 5 Döngü Ort.",
+        "importance": 0.007121839870217959
+      },
+      {
+        "feature": "s14_roll_mean_20",
+        "label": "Düzeltilmiş Çekirdek Hızı (NRc) — 20 Döngü Ort.",
+        "importance": 0.007058283159489467
+      },
+      {
+        "feature": "s15_roll_mean_20",
+        "label": "Bypass Oranı (BPR) — 20 Döngü Ort.",
+        "importance": 0.006462237656115161
+      },
+      {
+        "feature": "s17_roll_mean_5",
+        "label": "Hava Çekiş Entalpisi (htBleed) — 5 Döngü Ort.",
+        "importance": 0.005648515994789562
+      },
+      {
+        "feature": "s17_roll_mean_20",
+        "label": "Hava Çekiş Entalpisi (htBleed) — 20 Döngü Ort.",
+        "importance": 0.005431074064460654
+      },
+      {
+        "feature": "s6_roll_mean_20",
+        "label": "Bypass Kanalı Toplam Basıncı (P15) — 20 Döngü Ort.",
+        "importance": 0.005229822711075477
+      },
+      {
+        "feature": "s14_roll_std_20",
+        "label": "Düzeltilmiş Çekirdek Hızı (NRc) — 20 Döngü Std.",
+        "importance": 0.00510227017103418
+      },
+      {
+        "feature": "s13_roll_mean_5",
+        "label": "Düzeltilmiş Fan Hızı (NRf) — 5 Döngü Ort.",
+        "importance": 0.004928924966663465
+      }
+    ]
+  }
+}
