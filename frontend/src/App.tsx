@@ -1,16 +1,11 @@
-import { FlaskConical, RefreshCw, WifiOff } from "lucide-react";
+import { RefreshCw, WifiOff } from "lucide-react";
 import { useCallback, useState } from "react";
 import { FleetOverviewTab } from "./components/FleetOverviewTab";
 import { MachineDetailTab } from "./components/MachineDetailTab";
+import { ModelLabTab } from "./components/ModelLabTab";
 import { TopNav } from "./components/TopNav";
 import { WhatIfCostTab } from "./components/WhatIfCostTab";
-import {
-  MACHINE_CATALOG,
-  MACHINE_MAP,
-  type TabId,
-  formatHealthStatusLabel,
-  getStatusBadgeStyle,
-} from "./constants/machines";
+import type { TabId } from "./constants/machines";
 import { useLiveFleet } from "./hooks/useLiveFleet";
 import { API_BASE_URL, WS_LIVE_URL } from "./services/api";
 
@@ -40,18 +35,6 @@ export function App() {
   const criticalAlarmCount = alarms.filter(
     (alarm) => alarm.severity === "critical"
   ).length;
-  const selectedMeta = MACHINE_MAP[selectedMachineId] ?? {
-    machine_id: selectedMachineId,
-    display_name: `Harici IoT Cihazı (${selectedMachineId})`,
-    subtitle: "Harici Telemetri Akışı",
-    source_type: machines[selectedMachineId]?.routed_engine ?? "ai4i_fault",
-    engine_label: "Harici IoT / ESP32",
-    profile_hint: "Sağlıklı" as const,
-    key_sensors: [],
-  };
-  const selectedPrediction = machines[selectedMeta.machine_id];
-  const selectedHistoryCount =
-    machineHistory[selectedMeta.machine_id]?.length ?? 0;
 
   return (
     <div className="min-h-screen bg-[#0B1120] text-[#F1F5F9]">
@@ -134,73 +117,8 @@ export function App() {
           />
         )}
 
-        {/* Sekme 4 Kabuk Yer Tutucusu (Adım 4-5'te değiştirilecek) */}
-        {activeTab === "models" && (
-          <section className="scada-panel scada-grid-bg p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400">
-                  <FlaskConical className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-semibold text-slate-100">
-                    Model Laboratuvarı
-                  </h2>
-                  <p className="mt-0.5 text-sm text-slate-400">
-                    4 RUL model kıyası (RF, XGBoost, LightGBM, PyTorch LSTM),
-                    arıza sınıflandırıcıları ve karmaşıklık matrisleri
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex items-center rounded-md border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
-                Adım 4-5 kapsamında tam bileşenle etkinleştirilecek
-              </span>
-            </div>
-
-            <div className="mt-5 rounded-lg border border-slate-800 bg-[#0B1120]/80 p-4 text-xs text-slate-300">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="text-slate-400">Seçili Makine: </span>
-                  <span className="telemetry-num font-bold text-sky-300">
-                    {selectedMeta.machine_id}
-                  </span>{" "}
-                  —{" "}
-                  <span className="text-slate-100">
-                    {selectedMeta.display_name}
-                  </span>
-                </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadgeStyle(selectedPrediction?.color).badge}`}
-                >
-                  {formatHealthStatusLabel(selectedPrediction?.status)}
-                </span>
-              </div>
-              <p className="mt-2 text-slate-400">
-                Canlı tampon:{" "}
-                <span className="telemetry-num font-semibold text-slate-200">
-                  {selectedHistoryCount} / 60
-                </span>{" "}
-                döngü · Toplam canlı makine:{" "}
-                <span className="telemetry-num font-semibold text-slate-200">
-                  {Object.keys(machines).length} / {MACHINE_CATALOG.length}
-                </span>
-                {selectedPrediction && (
-                  <>
-                    {" "}
-                    · Son döngü{" "}
-                    <span className="telemetry-num font-semibold text-slate-200">
-                      #{selectedPrediction.cycle}
-                    </span>{" "}
-                    · Sağlık{" "}
-                    <span className="telemetry-num font-semibold text-slate-200">
-                      {selectedPrediction.health_score.toFixed(1)}
-                    </span>
-                  </>
-                )}
-              </p>
-            </div>
-          </section>
-        )}
+        {/* Sekme 4: Model Laboratuvarı */}
+        {activeTab === "models" && <ModelLabTab />}
       </main>
     </div>
   );
