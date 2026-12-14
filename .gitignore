@@ -9,3 +9,4 @@ frontend/dist/
 .idea/
 .vscode/
 .DS_Store
+data/raw/

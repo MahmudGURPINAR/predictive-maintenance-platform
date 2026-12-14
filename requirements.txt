@@ -12,3 +12,11 @@ imbalanced-learn==0.14.2
 shap==0.54.1
 joblib==1.6.0
 torch>=2.14.1
+
+# Asama 2 Backend Bagimliliklari
+fastapi==0.168.0
+uvicorn[standard]==0.57.0
+pydantic==2.14.4
+sqlalchemy==2.1.10
+websockets==17.4
+httpx==0.29.0
