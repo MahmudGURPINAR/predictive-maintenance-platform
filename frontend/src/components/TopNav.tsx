@@ -232,7 +232,7 @@ export function TopNav({
                 onClick={() => onSelectTab(item.id)}
                 className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-[13px] font-medium transition-colors ${
                   isActive
-                    ? "border-[var(--accent)] text-[var(--text-primary)]"
+                    ? "border-[var(--accent-border)] text-[var(--text-primary)]"
                     : "border-transparent text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >

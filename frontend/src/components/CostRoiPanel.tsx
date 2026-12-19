@@ -257,7 +257,7 @@ export function CostRoiPanel() {
                 }}
                 className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   active
-                    ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--accent)]"
+                    ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--accent)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -410,7 +410,7 @@ export function CostRoiPanel() {
           </p>
         </div>
 
-        <div className="rounded-md border border-[color-mix(in_srgb,var(--status-healthy)_40%,var(--border-subtle))] bg-[var(--bg-elevated)] p-4">
+        <div className="rounded-md border border-[var(--healthy-border)] bg-[var(--bg-elevated)] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--status-healthy)]">
             <span>Net Tasarruf / ROI</span>
             <DollarSign className="h-4 w-4" />
@@ -420,7 +420,7 @@ export function CostRoiPanel() {
               {result ? `₺${formatNumberTr(result.savings_amount)}` : "—"}
             </span>
             {result && (
-              <span className="telemetry-num rounded-md border border-[color-mix(in_srgb,var(--status-healthy)_40%,var(--border-subtle))] bg-[var(--bg-surface)] px-1.5 py-0.5 text-xs font-semibold text-[var(--status-healthy)]">
+              <span className="telemetry-num rounded-md border border-[var(--healthy-border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-xs font-semibold text-[var(--status-healthy)]">
                 %{result.savings_pct.toFixed(1)}
               </span>
             )}

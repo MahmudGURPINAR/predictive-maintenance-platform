@@ -352,7 +352,7 @@ export function MachineDetailTab({
                 onClick={() => onSelectMachine(item.machine_id)}
                 className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
-                    ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                    ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -401,7 +401,7 @@ export function MachineDetailTab({
             <button
               type="button"
               onClick={() => onNavigateTab("whatif")}
-              className="scada-btn inline-flex items-center gap-1.5 border-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent)]"
+              className="scada-btn inline-flex items-center gap-1.5 border-[var(--accent-border)] px-3 py-1.5 text-xs font-medium text-[var(--accent)]"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>What-If Testi</span>

@@ -148,7 +148,7 @@ export function SimulatorControlBar({
               type="button"
               onClick={handleStart}
               disabled={controlLoading || !isConnected || isRunning}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="scada-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
               title="Canlı telemetri akışını seçili hızda başlat"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
@@ -197,7 +197,7 @@ export function SimulatorControlBar({
                   disabled={controlLoading && isRunning}
                   className={`telemetry-num rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                     active
-                      ? "border border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--accent)]"
+                      ? "border border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--accent)]"
                       : "border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >

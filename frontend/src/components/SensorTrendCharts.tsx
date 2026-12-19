@@ -331,7 +331,7 @@ export function SensorTrendCharts({
                   onClick={() => setPrimaryNasaSensor(opt.key)}
                   className={`telemetry-num rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                     primaryMeta.key === opt.key
-                      ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--accent)]"
+                      ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--accent)]"
                       : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -411,7 +411,7 @@ export function SensorTrendCharts({
                   onClick={() => setSecondaryNasaSensor(opt.key)}
                   className={`telemetry-num rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                     secondaryMeta.key === opt.key
-                      ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--accent)]"
+                      ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--accent)]"
                       : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >

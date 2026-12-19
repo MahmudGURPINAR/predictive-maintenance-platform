@@ -469,7 +469,7 @@ export function ModelLabTab() {
                 onClick={() => setNasaMetric(opt.id)}
                 className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
                   nasaMetric === opt.id
-                    ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--accent)]"
+                    ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--accent)]"
                     : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -892,7 +892,7 @@ export function ModelLabTab() {
                 onClick={() => setBinaryMatrixMode("optimal")}
                 className={`telemetry-num rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   binaryMatrixMode === "optimal"
-                    ? "border-[var(--status-healthy)] bg-[var(--bg-elevated)] text-[var(--status-healthy)]"
+                    ? "border-[var(--healthy-border)] bg-[var(--bg-elevated)] text-[var(--status-healthy)]"
                     : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -903,7 +903,7 @@ export function ModelLabTab() {
                 onClick={() => setBinaryMatrixMode("default_050")}
                 className={`telemetry-num rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   binaryMatrixMode === "default_050"
-                    ? "border-[var(--status-warning)] bg-[var(--bg-elevated)] text-[var(--status-warning)]"
+                    ? "border-[var(--warning-border)] bg-[var(--bg-elevated)] text-[var(--status-warning)]"
                     : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -1148,7 +1148,7 @@ export function ModelLabTab() {
               onClick={() => setImportanceEngine("nasa")}
               className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
                 importanceEngine === "nasa"
-                  ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--accent)]"
+                  ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--accent)]"
                   : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -1159,7 +1159,7 @@ export function ModelLabTab() {
               onClick={() => setImportanceEngine("ai4i")}
               className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
                 importanceEngine === "ai4i"
-                  ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--accent)]"
+                  ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--accent)]"
                   : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >

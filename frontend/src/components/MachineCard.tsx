@@ -114,7 +114,7 @@ export const MachineCard = memo(function MachineCard({
       onClick={() => onSelect(meta.machine_id)}
       className={`group scada-card flex w-full flex-col justify-between gap-3 p-4 text-left transition-colors ${
         isSelected
-          ? "border-[var(--accent)] ring-1 ring-[var(--accent)]"
+          ? "border-[var(--accent-border)] ring-1 ring-[var(--accent-border)]"
           : `${style.border} hover:border-[var(--border-strong)]`
       }`}
     >

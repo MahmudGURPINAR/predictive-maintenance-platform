@@ -461,7 +461,7 @@ export function WhatIfSimulatorPanel({
             onClick={() => setEngine("ai4i_fault")}
             className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
               engine === "ai4i_fault"
-                ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                 : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -473,7 +473,7 @@ export function WhatIfSimulatorPanel({
             onClick={() => setEngine("nasa_rul")}
             className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
               engine === "nasa_rul"
-                ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                 : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -525,7 +525,7 @@ export function WhatIfSimulatorPanel({
                 <button
                   type="button"
                   onClick={handleCopyFromLive}
-                  className="scada-btn inline-flex items-center gap-1.5 border-[var(--accent)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent)]"
+                  className="scada-btn inline-flex items-center gap-1.5 border-[var(--accent-border)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent)]"
                   title={`Seçili canlı makinenin (${selectedMachineId}) anlık sensörlerini kopyala`}
                 >
                   <Copy className="h-3.5 w-3.5" />
@@ -553,7 +553,7 @@ export function WhatIfSimulatorPanel({
                       }
                       className={`telemetry-num rounded-md border px-3 py-1 text-xs font-semibold transition-colors ${
                         ai4iState.type === tier
-                          ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)]"
+                          ? "border-[var(--accent-border)] bg-[var(--bg-surface)] text-[var(--accent)]"
                           : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                       }`}
                     >

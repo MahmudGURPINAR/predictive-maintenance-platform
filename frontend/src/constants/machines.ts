@@ -150,7 +150,7 @@ export function getStatusBadgeStyle(color: HealthColor | undefined): StatusStyle
     case "green":
       return {
         badge:
-          "bg-[var(--bg-elevated)] text-[var(--status-healthy)] border border-[color-mix(in_srgb,var(--status-healthy)_35%,var(--border-subtle))]",
+          "bg-[var(--bg-elevated)] text-[var(--status-healthy)] border border-[var(--healthy-border)]",
         dot: "bg-[var(--status-healthy)]",
         border: "border-[var(--border-subtle)]",
         text: "text-[var(--status-healthy)]",
@@ -160,10 +160,9 @@ export function getStatusBadgeStyle(color: HealthColor | undefined): StatusStyle
     case "yellow":
       return {
         badge:
-          "bg-[var(--bg-elevated)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_38%,var(--border-subtle))]",
+          "bg-[var(--bg-elevated)] text-[var(--status-warning)] border border-[var(--warning-border)]",
         dot: "bg-[var(--status-warning)]",
-        border:
-          "border-[color-mix(in_srgb,var(--status-warning)_40%,var(--border-subtle))]",
+        border: "border-[var(--warning-border)]",
         text: "text-[var(--status-warning)]",
         bar: "bg-[var(--status-warning)]",
         hex: "var(--status-warning)",
@@ -171,10 +170,9 @@ export function getStatusBadgeStyle(color: HealthColor | undefined): StatusStyle
     case "red":
       return {
         badge:
-          "bg-[var(--bg-elevated)] text-[var(--status-critical)] border border-[color-mix(in_srgb,var(--status-critical)_42%,var(--border-subtle))]",
+          "bg-[var(--bg-elevated)] text-[var(--status-critical)] border border-[var(--critical-border)]",
         dot: "bg-[var(--status-critical)]",
-        border:
-          "border-[color-mix(in_srgb,var(--status-critical)_45%,var(--border-subtle))]",
+        border: "border-[var(--critical-border)]",
         text: "text-[var(--status-critical)]",
         bar: "bg-[var(--status-critical)]",
         hex: "var(--status-critical)",
@@ -206,7 +204,7 @@ export function getSeverityStyle(severity: AlarmSeverity): {
   if (severity === "critical") {
     return {
       badge:
-        "bg-[var(--bg-elevated)] text-[var(--status-critical)] border border-[color-mix(in_srgb,var(--status-critical)_40%,var(--border-subtle))]",
+        "bg-[var(--bg-elevated)] text-[var(--status-critical)] border border-[var(--critical-border)]",
       dot: "bg-[var(--status-critical)]",
       border: "border-l-[var(--status-critical)]",
       text: "text-[var(--status-critical)]",
@@ -215,7 +213,7 @@ export function getSeverityStyle(severity: AlarmSeverity): {
   }
   return {
     badge:
-      "bg-[var(--bg-elevated)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_40%,var(--border-subtle))]",
+      "bg-[var(--bg-elevated)] text-[var(--status-warning)] border border-[var(--warning-border)]",
     dot: "bg-[var(--status-warning)]",
     border: "border-l-[var(--status-warning)]",
     text: "text-[var(--status-warning)]",

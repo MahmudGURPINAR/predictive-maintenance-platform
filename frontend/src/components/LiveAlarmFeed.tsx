@@ -286,7 +286,7 @@ export function LiveAlarmFeed({
             onClick={() => setSelectedSeverity("all")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
               selectedSeverity === "all"
-                ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                ? "border-[var(--accent-border)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -301,7 +301,7 @@ export function LiveAlarmFeed({
             onClick={() => setSelectedSeverity("critical")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
               selectedSeverity === "critical"
-                ? "border-[var(--status-critical)] bg-[var(--bg-elevated)] text-[var(--status-critical)]"
+                ? "border-[var(--critical-border)] bg-[var(--bg-elevated)] text-[var(--status-critical)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--status-critical)]"
             }`}
           >
@@ -314,7 +314,7 @@ export function LiveAlarmFeed({
             onClick={() => setSelectedSeverity("warning")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
               selectedSeverity === "warning"
-                ? "border-[var(--status-warning)] bg-[var(--bg-elevated)] text-[var(--status-warning)]"
+                ? "border-[var(--warning-border)] bg-[var(--bg-elevated)] text-[var(--status-warning)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--status-warning)]"
             }`}
           >

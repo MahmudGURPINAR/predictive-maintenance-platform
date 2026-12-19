@@ -1,8 +1,14 @@
-# Çift Motorlu Gerçek Zamanlı Kestirimci Bakım ve XAI Platformu
+# Kestirim SCADA — XAI Komuta Merkezi (V2)
 
 Endüstriyel makinelerden gelen çoklu sensör akışlarını gerçek zamanlı işleyen, **Kalan Faydalı Ömür (RUL)** tahmini ve **5 sınıflı arıza teşhisi** yapan, **maliyet duyarlı eşik optimizasyonu (ROI)** uygulayan, her kararını düşük gecikmeli **SHAP (`TreeExplainer`)** ile açıklayan ve Türkçe bakım reçetesi üreten uçtan uca **SCADA Kestirimci Bakım Platformu**.
 
 > **Sıfır Sahte (Mock) Veri Garantisi:** Platformun hiçbir katmanında `Math.random()`, sabit sahte metrik veya uydurma SHAP çıktısı kullanılmaz. Tüm tahminler, alarmlar, maliyet eğrileri ve simülasyon akışları eğitimde görülmemiş gerçek test verileri ile eğitilmiş ML/DL modellerinden ve FastAPI backend'den gelir.
+
+### V2 Yenilikleri
+- **Vercel / Geist Tasarım Sistemi + Koyu/Açık Tema:** Varsayılan göz yormayan mat Koyu tema (`#0A0A0A`) + tek tık Açık tema (`[data-theme="light"]`, `localStorage` kalıcı, FOUC önleyici), `28×28` monochrome inline SVG logo, adaptif [favicon.svg](frontend/public/favicon.svg) ve `tabular-nums` monospace canlı metrikler.
+- **Saf Frontend CSV Dışa Aktarma (`\uFEFF` UTF-8 BOM + OWASP CSV-Injection Korumalı):** Canlı Alarm Akışı, Makine Alarm Geçmişi ve Makine Detay & XAI (+ ilk 5 SHAP + Türkçe bakım reçetesi) tek tıkla Excel uyumlu indirilebilir.
+- **Satır-İçi Onaylı Alarm Temizleme:** Canlı Alarm Akışında `Alarmları Temizle` → `Onayla / İptal` akışı `DELETE /api/v1/alarms` ile SQLite geçmişini temizler ve WebSocket `alarms_cleared` yayınıyla üst bar sayacını anında `0`'a sıfırlar.
+- **Netleştirilmiş Kritik Geçiş & Türkçe Harf Koruması:** Aynı `ACİL MÜDAHALE` bandındaki arıza sınıfı değişimleri `KRİTİK SINIF DEĞİŞİMİ: HDF → PWF` biçiminde raporlanır; teknik ifadelerdeki noktalı `İ` (`/WS/LİVE`, `İDLE`) taşmaları tamamen kaldırılmıştır.
 
 ---
 
@@ -75,9 +81,12 @@ cd ..
 
 ## 3. Çalıştırma Adımları (Kopyala-Yapıştır)
 
-Eğitilmiş modeller (`ml/models/`), raporlar (`ml/reports/`) ve görülmemiş test simülasyon profilleri (`data/processed/`) hazır olduğundan doğrudan aşağıdaki iki terminalle platformu ayağa kaldırabilirsiniz:
+Eğitilmiş modeller (`ml/models/`), raporlar (`ml/reports/`) ve görülmemiş test simülasyon profilleri (`data/processed/`) hazır olduğundan Windows'ta tek tıkla veya iki terminalle platformu başlatabilirsiniz:
 
-### Terminal 1 — FastAPI Backend & Entegre Simülatör (`:8000`)
+### Tek Tıkla Başlatma (Windows)
+Proje kökündeki **`Baslat.bat`** dosyasına çift tıklayın (veya PowerShell'de `.\Baslat.bat`). Betik `.venv` ve `frontend/node_modules` kontrollerini yapar, Backend (`:8000`) ve Frontend (`:5173`) pencerelerini açar, `/health` hazır olunca tarayıcıda `http://127.0.0.1:5173` adresini otomatik başlatır.
+
+### Manuel Başlatma — Terminal 1: FastAPI Backend & Entegre Simülatör (`:8000`)
 ```powershell
 .\.venv\Scripts\uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000
 ```
@@ -110,8 +119,8 @@ Ham veri dosyaları (`train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt`, `ai4i
 
 ## 4. 4 SCADA Sekmesi
 
-1. **Canlı Filo İzleme (`FleetOverviewTab`):** `Başlat / Duraklat / Sıfırla` + `1x / 5x / 10x` hız kontrol barı, 4 canlı filo KPI kutusu, Motor A (`MCH-001`..`MCH-003`) ve Motor B (`MCH-004`..`MCH-006`) + dinamik harici `iot_esp32` sağlık kartları (`0–100` skor, Yeşil/Sarı/Kırmızı rozet, RUL veya Arıza Riski/Sınıfı, `#1` SHAP kök nedeni, canlı SVG trend) ve sağda önem derecesi + makine filtreli canlı alarm akışı (`SQLite Yenile` destekli).
-2. **Makine Detay & XAI Deep Dive (`MachineDetailTab`):** Makine seçici, `GET /api/v1/telemetry/recent` + `GET /api/v1/alarms` SQLite hidrasyonu + canlı WS birleştirme, çoklu sensör canlı Recharts zaman serileri, yatay Kırmızı/Yeşil `TreeExplainer` SHAP kök neden grafiği, Türkçe otomatik bakım reçetesi kartı ve makine alarm geçmişi tablosu.
+1. **Canlı Filo İzleme (`FleetOverviewTab`):** `Başlat / Duraklat / Sıfırla` + `1x / 5x / 10x` hız kontrol barı, 4 canlı filo KPI kutusu, Motor A (`MCH-001`..`MCH-003`) ve Motor B (`MCH-004`..`MCH-006`) + dinamik harici `iot_esp32` sağlık kartları (`0–100` skor, RUL veya Arıza Riski/Sınıfı, `#1` SHAP kök nedeni, canlı SVG trend) ve sağda önem/makine filtreli canlı alarm akışı (**Alarm CSV dışa aktarma**, `SQLite Yenile`, satır-içi onaylı **Alarmları Temizle**).
+2. **Makine Detay & XAI Deep Dive (`MachineDetailTab`):** Makine seçici, `GET /api/v1/telemetry/recent` + `GET /api/v1/alarms` SQLite hidrasyonu + canlı WS birleştirme, çoklu sensör canlı Recharts zaman serileri, yatay `TreeExplainer` SHAP kök neden grafiği, Türkçe bakım reçetesi kartı, **XAI & Reçete CSV dışa aktarma** ve **Makine Alarm Geçmişi CSV dışa aktarma**.
 3. **What-If & Maliyet/ROI Simülatörü (`WhatIfCostTab`):** Veritabanına hiç yazmadan (`persisted: false`) Motor B (AI4I 5 sürgü + `L/M/H`) ve Motor A (NASA 6 sürgü + tam 17 kanal) interaktif sensör simülasyonu, gerçek test ön-ayarları (3 sağlık bandı) + canlı makineden kopyalama + anlık SHAP/reçete; dinamik `FN`/`FP` maliyet girdileriyle 91 noktalı (`0.05–0.95`) optimal karar eşiği ve `0.50` baz eşiğe kıyasla ROI tasarruf eğrisi.
 4. **Model Laboratuvarı (`ModelLabTab`):** 4 NASA RUL modelinin (RF, XGBoost, LightGBM, PyTorch LSTM) `RMSE`/`R²`/`NASA Asimetrik Skor` kıyası, 6 AI4I ikili adayının (`class_weight`/`scale_pos_weight` vs `SMOTE`) kıyası, 5-sınıflı sınıf bazlı metrikler (`Normal`, `TWF`, `HDF`, `PWF`, `OSF`), ikili (`@0.50` vs `@0.09`) + `5×5` ısı haritalı karmaşıklık matrisleri ve global özellik önem sıralaması.
 
@@ -126,12 +135,13 @@ Ham veri dosyaları (`train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt`, `ai4i
 | `GET` | `/api/v1/fleet` | Tüm aktif makinelerin anlık son tahmin snapshot'ı |
 | `GET` | `/api/v1/telemetry/recent` | Makine bazlı filtrelenebilir son telemetri kayıtları (SQLite) |
 | `GET` | `/api/v1/alarms` | Makine ve önem (`warning`/`critical`) filtreli kalıcı alarm geçmişi |
+| `DELETE` | `/api/v1/alarms` | SQLite `alarms` tablosunu temizler ve WS istemcilerine `alarms_cleared` yayınlar |
 | `POST` | `/api/v1/what-if` | DB/WS yan etkisiz (`persisted: false`) anlık tahmin + SHAP + bakım reçetesi |
 | `POST` | `/api/v1/cost-simulation` | Dinamik `fn_cost`/`fp_cost` değerlerine göre 91 noktalı maliyet eğrisi ve ROI |
 | `GET` | `/api/v1/model-metrics` | Birleşik Aşama 1 model metrikleri, karmaşıklık matrisleri ve maliyet özeti |
 | `POST` | `/api/v1/simulator/control` | Entegre simülatör kontrolü (`start`/`pause`/`reset`, `speed: 1\|5\|10`) |
 | `GET` | `/api/v1/simulator/status` | Güncel simülatör durumu ve hız bilgisi |
-| `WS` | `/ws/live` | Canlı SCADA yayını (`snapshot`, `telemetry_update`, `alarm`, `simulator_status`, `ping`/`pong`) |
+| `WS` | `/ws/live` | Canlı SCADA yayını (`snapshot`, `telemetry_update`, `alarm`, `alarms_cleared`, `simulator_status`, `ping`/`pong`) |
 
 ---
 
@@ -173,3 +183,7 @@ Platformun tüm katmanlarını uçtan uca doğrulamak için proje kökünden aş
 npm run --prefix frontend typecheck
 npm run --prefix frontend build
 ```
+
+### Doğrulama & Güvenlik Özeti (V2)
+- **Uçtan Uca Regresyon:** `18/18 PASSED` (`ml.verify_stage1` 6/6, `backend.verify_stage2` 6/6, `simulator.verify_stage3` 6/6), `typecheck` ve `build` 0 hata.
+- **Güvenlik Kapısı:** `npm audit` **0 zafiyet** (200 paket), 0 gizli anahtar/`.env` sızıntısı, yalnızca açık `localhost`/`127.0.0.1` CORS listesi, 0 XSS vektörü, PyTorch `weights_only=True`, SQLAlchemy parametreli ORM ve OWASP CSV-injection korumalı UTF-8 BOM dışa aktarma.
