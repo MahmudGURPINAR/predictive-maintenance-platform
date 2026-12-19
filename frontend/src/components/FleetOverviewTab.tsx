@@ -4,6 +4,7 @@ import { MACHINE_CATALOG, type MachineMeta } from "../constants/machines";
 import type { WsConnectionStatus } from "../hooks/useLiveFleet";
 import type {
   AlarmOut,
+  ClearAlarmsResponse,
   PredictionResult,
   SimulatorControlRequest,
   SimulatorStatusResponse,
@@ -20,10 +21,14 @@ interface FleetOverviewTabProps {
   wsStatus: WsConnectionStatus;
   controlLoading: boolean;
   controlError: string | null;
+  clearAlarmsLoading: boolean;
+  clearAlarmsError: string | null;
+  alarmsClearedNonce: number;
   selectedMachineId: string;
   onControl: (
     payload: SimulatorControlRequest
   ) => Promise<SimulatorStatusResponse | null>;
+  onClearAlarms: () => Promise<ClearAlarmsResponse | null>;
   onSelectMachine: (machineId: string) => void;
 }
 
@@ -63,8 +68,12 @@ export function FleetOverviewTab({
   wsStatus,
   controlLoading,
   controlError,
+  clearAlarmsLoading,
+  clearAlarmsError,
+  alarmsClearedNonce,
   selectedMachineId,
   onControl,
+  onClearAlarms,
   onSelectMachine,
 }: FleetOverviewTabProps) {
   const externalMachines = useMemo(() => {
@@ -85,7 +94,7 @@ export function FleetOverviewTab({
   }, [alarms, externalMachines]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Üst: Simülatör Kontrol & Filo KPI Barı */}
       <SimulatorControlBar
         simulatorStatus={simulatorStatus}
@@ -97,26 +106,26 @@ export function FleetOverviewTab({
       />
 
       {/* Ana 12 Sütunlu Responsive SCADA Yerleşimi */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         {/* Sol Sütun (8/12): Motor A, Motor B ve Dinamik Harici IoT Kartları */}
-        <div className="space-y-5 xl:col-span-8">
+        <div className="space-y-6 xl:col-span-8">
           {/* Motor A — Turbofan Motorları (MCH-001..MCH-003) */}
           <section aria-label="Motor A Turbofan Motorları" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-md border border-sky-500/35 bg-sky-500/10 text-sky-400">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
                   <Flame className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-100">
+                  <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                     Motor A — Turbofan Motorları (NASA C-MAPSS RUL)
                   </h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     PyTorch LSTM RUL Regresyonu + XGBoost TreeExplainer XAI
                   </p>
                 </div>
               </div>
-              <span className="telemetry-num rounded-md border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-slate-300">
+              <span className="telemetry-num rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
                 MCH-001..MCH-003
               </span>
             </div>
@@ -141,21 +150,21 @@ export function FleetOverviewTab({
             className="space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 text-emerald-400">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
                   <Wrench className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-100">
+                  <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                     Motor B — Endüstriyel Tezgahlar (AI4I 2020 Arıza Teşhisi)
                   </h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     XGBoost İkili Risk + 5 Sınıflı Teşhis (TWF/HDF/PWF/OSF) +
                     Maliyet Eşiği
                   </p>
                 </div>
               </div>
-              <span className="telemetry-num rounded-md border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-slate-300">
+              <span className="telemetry-num rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
                 MCH-004..MCH-006
               </span>
             </div>
@@ -181,21 +190,21 @@ export function FleetOverviewTab({
               className="space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-md border border-purple-500/35 bg-purple-500/10 text-purple-300">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--accent)]">
                     <Radio className="h-4 w-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-100">
+                    <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                       Harici IoT / ESP32 Cihazları
                     </h2>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       POST /api/v1/telemetry üzerinden canlı bağlanan harici
                       uç düğümler
                     </p>
                   </div>
                 </div>
-                <span className="telemetry-num inline-flex items-center gap-1 rounded-md border border-purple-500/35 bg-purple-500/10 px-2.5 py-1 text-[11px] font-semibold text-purple-200">
+                <span className="telemetry-num inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent)]">
                   <Cpu className="h-3 w-3" />
                   {externalMachines.length} cihaz
                 </span>
@@ -222,6 +231,10 @@ export function FleetOverviewTab({
           <LiveAlarmFeed
             alarms={alarms}
             availableMachineIds={availableMachineIds}
+            clearAlarmsLoading={clearAlarmsLoading}
+            clearAlarmsError={clearAlarmsError}
+            alarmsClearedNonce={alarmsClearedNonce}
+            onClearAlarms={onClearAlarms}
             onSelectMachine={onSelectMachine}
           />
         </div>

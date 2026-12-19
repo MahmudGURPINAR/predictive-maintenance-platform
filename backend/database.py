@@ -421,6 +421,12 @@ class DatabaseManager:
             "alarm_count": alarm_count,
         }
 
+    def clear_alarms(self) -> int:
+        """Delete all alarms rows atomically in a single transaction."""
+        with self.session_scope() as session:
+            alarm_result = session.execute(delete(AlarmLog))
+            return int(alarm_result.rowcount or 0)
+
     def clear_runtime_data(self) -> dict[str, int]:
         """Delete all telemetry_logs and alarms rows atomically in a single transaction."""
         with self.session_scope() as session:

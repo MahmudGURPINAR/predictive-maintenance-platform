@@ -90,7 +90,9 @@ class ConnectionManager:
             self._connections.discard(websocket)
 
     async def broadcast(self, message: WSLiveMessage) -> None:
-        payload = message.model_dump(mode="json")
+        await self.broadcast_raw(message.model_dump(mode="json"))
+
+    async def broadcast_raw(self, payload: dict[str, Any]) -> None:
         async with self._lock:
             targets = list(self._connections)
 
@@ -586,6 +588,24 @@ def create_app(
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @application.delete(
+        "/api/v1/alarms",
+        tags=["Alarms"],
+    )
+    async def delete_alarms(request: Request) -> dict[str, Any]:
+        db_manager: DatabaseManager = request.app.state.db
+        ws_manager: ConnectionManager = request.app.state.ws_manager
+        deleted_count = await asyncio.to_thread(db_manager.clear_alarms)
+        await ws_manager.broadcast_raw(
+            {
+                "type": "alarms_cleared",
+                "event": "alarms_cleared",
+                "deleted_count": deleted_count,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        return {"status": "ok", "deleted_count": deleted_count}
 
     @application.get(
         "/api/v1/model-metrics",

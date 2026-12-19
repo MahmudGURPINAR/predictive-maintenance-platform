@@ -1,19 +1,19 @@
 import {
   Activity,
-  AlertTriangle,
   Bell,
-  Cpu,
   FlaskConical,
   LayoutGrid,
-  Radio,
+  Moon,
   Server,
   SlidersHorizontal,
-  WifiOff,
+  Sun,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { TabId } from "../constants/machines";
 import type { WsConnectionStatus } from "../hooks/useLiveFleet";
 import type { HealthCheckResponse } from "../types/api";
+
+export type ThemeMode = "dark" | "light";
 
 interface TopNavProps {
   activeTab: TabId;
@@ -22,6 +22,8 @@ interface TopNavProps {
   backendHealth: HealthCheckResponse | null;
   alarmCount: number;
   criticalAlarmCount: number;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
 }
 
 interface NavItem {
@@ -65,104 +67,152 @@ export function TopNav({
   backendHealth,
   alarmCount,
   criticalAlarmCount,
+  theme,
+  onToggleTheme,
 }: TopNavProps) {
-  const wsBadge =
+  const wsMeta =
     wsStatus === "connected"
       ? {
-          label: "CANLI BAĞLANTI",
-          classes:
-            "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40",
-          dot: "bg-emerald-400 animate-pulse",
-          Icon: Radio,
+          label: "Canlı",
+          dotClass: "bg-[var(--status-healthy)]",
+          textClass: "text-[var(--text-primary)]",
         }
       : wsStatus === "connecting"
         ? {
-            label: "BAĞLANIYOR",
-            classes:
-              "bg-amber-500/15 text-amber-300 border border-amber-500/40",
-            dot: "bg-amber-400 animate-pulse",
-            Icon: Radio,
+            label: "Bağlanıyor",
+            dotClass: "bg-[var(--status-warning)]",
+            textClass: "text-[var(--status-warning)]",
           }
         : {
-            label: "BAĞLANTI KOPUK",
-            classes: "bg-red-500/15 text-red-300 border border-red-500/45",
-            dot: "bg-red-400",
-            Icon: WifiOff,
+            label: "Bağlantı Kopuk",
+            dotClass: "bg-[var(--status-critical)]",
+            textClass: "text-[var(--status-critical)]",
           };
 
   const modelsReady = Boolean(backendHealth?.models_loaded);
-  const WsIcon = wsBadge.Icon;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800/90 bg-[#0B1120]/95 backdrop-blur-md">
-      <div className="mx-auto max-w-[1600px] px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-          {/* Sol: Endüstriyel SCADA Kimlik */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-sky-500/35 bg-sky-500/10 text-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.12)]">
-              <Cpu className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-sm font-semibold tracking-tight text-slate-100 sm:text-base">
-                Kestirimci Bakım &amp; XAI
-              </h1>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                SCADA Komuta Merkezi
-              </p>
-            </div>
+          {/* Sol: Marka Bloğu (Birebir 28x28 SVG + Kestirim SCADA | XAI Komuta Merkezi) */}
+          <div className="flex items-center gap-2.5 text-[var(--text-primary)]">
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <path
+                d="M 19.8 7.5 L 12 3 L 4.2 7.5 L 4.2 16.5 L 12 21 L 19.8 16.5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M 7.5 12 H 9.7 L 11.4 8.2 L 13.6 15.8 L 15.4 12"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="19.8" cy="12" r="2" fill="currentColor" />
+            </svg>
+
+            <h1 className="text-[15px] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+              Kestirim SCADA
+            </h1>
+            <span
+              aria-hidden="true"
+              className="hidden h-[18px] w-px bg-[var(--border-subtle)] sm:inline-block"
+            />
+            <span className="hidden text-[12px] font-normal text-[var(--text-secondary)] sm:inline">
+              XAI Komuta Merkezi
+            </span>
           </div>
 
-          {/* Sağ: Canlı WS, Model Hazırlık ve Aktif Alarm Rozetleri */}
+          {/* Sağ: Canlı WS, Model Hazırlık, Alarm Sayacı ve Tema Anahtarı */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* WebSocket Canlı Bağlantı Rozeti */}
+            {/* WebSocket Canlı Bağlantı */}
             <div
-              className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold tracking-wide ${wsBadge.classes}`}
+              className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium"
               title="WebSocket /ws/live bağlantı durumu"
             >
-              <span className={`h-2 w-2 rounded-full ${wsBadge.dot}`} />
-              <WsIcon className="h-3.5 w-3.5" />
-              <span>{wsBadge.label}</span>
+              <span className={`h-2 w-2 rounded-full ${wsMeta.dotClass}`} />
+              <span className={wsMeta.textClass}>{wsMeta.label}</span>
+              <span className="telemetry-num hidden text-[11px] text-[var(--text-secondary)] md:inline">
+                /ws/live
+              </span>
             </div>
 
-            {/* Backend & Model Hazır Rozeti */}
+            {/* Backend & Model Hazırlık */}
             <div
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium ${
-                modelsReady
-                  ? "border-sky-500/35 bg-sky-500/10 text-sky-300"
-                  : "border-slate-700 bg-slate-800/70 text-slate-400"
-              }`}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]"
               title={
                 modelsReady && backendHealth
                   ? `Motor A: ${backendHealth.nasa_model} | Motor B: ${backendHealth.ai4i_binary_model} + ${backendHealth.ai4i_multiclass_model}`
                   : "Backend API erişilebilir değil"
               }
             >
-              <Server className="h-3.5 w-3.5" />
-              <span>{modelsReady ? "LSTM + XGBoost" : "Çevrimdışı"}</span>
+              <Server className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              <span
+                className={
+                  modelsReady
+                    ? "telemetry-num text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)]"
+                }
+              >
+                {modelsReady ? "LSTM + XGBoost" : "Çevrimdışı"}
+              </span>
             </div>
 
             {/* Aktif Alarm Sayacı */}
             <button
               type="button"
               onClick={() => onSelectTab("fleet")}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                criticalAlarmCount > 0
-                  ? "border-red-500/45 bg-red-500/15 text-red-300 hover:bg-red-500/25"
-                  : alarmCount > 0
-                    ? "border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
-                    : "border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800"
-              }`}
+              className="scada-btn inline-flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium"
               title="Kayıtlı canlı alarm sayısı"
             >
               {criticalAlarmCount > 0 ? (
-                <AlertTriangle className="h-3.5 w-3.5" />
+                <span className="h-2 w-2 rounded-full bg-[var(--status-critical)]" />
+              ) : alarmCount > 0 ? (
+                <span className="h-2 w-2 rounded-full bg-[var(--status-warning)]" />
               ) : (
-                <Bell className="h-3.5 w-3.5" />
+                <Bell className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               )}
-              <span>Alarmlar</span>
-              <span className="telemetry-num rounded bg-black/30 px-1.5 py-0.5 text-[11px]">
+              <span className="text-[var(--text-secondary)]">Alarmlar</span>
+              <span
+                className={`telemetry-num font-semibold ${
+                  criticalAlarmCount > 0
+                    ? "text-[var(--status-critical)]"
+                    : alarmCount > 0
+                      ? "text-[var(--status-warning)]"
+                      : "text-[var(--text-primary)]"
+                }`}
+              >
                 {alarmCount}
               </span>
+            </button>
+
+            {/* Tek Tık Koyu / Açık Tema Anahtarı */}
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={
+                theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"
+              }
+              title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+              className="scada-btn inline-flex h-8 w-8 items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
             </button>
           </div>
         </div>
@@ -170,7 +220,7 @@ export function TopNav({
         {/* Alt Sıra: 4 Ana SCADA Sekme Navigasyonu */}
         <nav
           aria-label="SCADA Ana Sekmeler"
-          className="-mb-px flex items-center gap-1 overflow-x-auto pb-0"
+          className="-mb-px flex items-center gap-1 overflow-x-auto"
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -180,17 +230,17 @@ export function TopNav({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`group inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-[13px] font-medium transition-colors ${
                   isActive
-                    ? "border-sky-400 bg-sky-500/10 text-sky-300"
-                    : "border-transparent text-slate-400 hover:border-slate-700 hover:bg-slate-800/40 hover:text-slate-200"
+                    ? "border-[var(--accent)] text-[var(--text-primary)]"
+                    : "border-transparent text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <Icon
                   className={`h-4 w-4 ${
                     isActive
-                      ? "text-sky-400"
-                      : "text-slate-500 group-hover:text-slate-300"
+                      ? "text-[var(--accent)]"
+                      : "text-[var(--text-secondary)]"
                   }`}
                 />
                 <span className="hidden sm:inline">{item.label}</span>

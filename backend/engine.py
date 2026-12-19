@@ -803,14 +803,45 @@ class PredictiveMaintenanceEngine:
         health_score: float,
         predicted_rul: float | None,
         failure_probability: float | None,
+        previous_fault_class: FaultClass | None,
         fault_class: FaultClass | None,
         root_cause_sensor: str,
     ) -> str:
-        transition_txt = (
-            f"{previous_status} -> {status}"
-            if previous_status is not None and previous_status != status
-            else f"{status}"
-        )
+        if previous_status is not None and previous_status != status:
+            transition_txt = f"{previous_status} -> {status}"
+        elif (
+            previous_status == status
+            and status == "ACİL MÜDAHALE"
+            and fault_class is not None
+            and fault_class != "Normal"
+        ):
+            if (
+                previous_fault_class is not None
+                and previous_fault_class != "Normal"
+                and previous_fault_class != fault_class
+            ):
+                transition_txt = (
+                    f"KRİTİK SINIF DEĞİŞİMİ: {previous_fault_class} → {fault_class}"
+                )
+            else:
+                transition_txt = f"KRİTİK SINIF DEĞİŞİMİ: {fault_class}"
+        elif (
+            previous_status == status
+            and fault_class is not None
+            and fault_class != "Normal"
+        ):
+            if (
+                previous_fault_class is not None
+                and previous_fault_class != "Normal"
+                and previous_fault_class != fault_class
+            ):
+                transition_txt = (
+                    f"SINIF DEĞİŞİMİ: {previous_fault_class} → {fault_class}"
+                )
+            else:
+                transition_txt = f"SINIF DEĞİŞİMİ: {fault_class}"
+        else:
+            transition_txt = f"{status}"
         if routed_engine == "nasa_rul":
             rul_txt = f"{predicted_rul:.1f}" if predicted_rul is not None else "?"
             return (
@@ -863,6 +894,7 @@ class PredictiveMaintenanceEngine:
                     health_score=health_score,
                     predicted_rul=predicted_rul,
                     failure_probability=failure_probability,
+                    previous_fault_class=prev_fault,
                     fault_class=fault_class,
                     root_cause_sensor=root_cause_sensor,
                 )

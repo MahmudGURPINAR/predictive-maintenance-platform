@@ -1,7 +1,5 @@
 import {
-  Activity,
   AlertOctagon,
-  AlertTriangle,
   Cpu,
   Gauge,
   Pause,
@@ -89,26 +87,23 @@ export function SimulatorControlBar({
     };
   }, [machines]);
 
-  const stateBadge =
+  const stateMeta =
     simState === "running"
       ? {
-          label: "ÇALIŞIYOR",
-          classes:
-            "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40",
-          dot: "bg-emerald-400 animate-pulse",
+          label: "Çalışıyor",
+          dot: "bg-[var(--status-healthy)]",
+          text: "text-[var(--status-healthy)]",
         }
       : simState === "paused"
         ? {
-            label: "DURAKLATILDI",
-            classes:
-              "bg-amber-500/15 text-amber-300 border border-amber-500/40",
-            dot: "bg-amber-400",
+            label: "Duraklatıldı",
+            dot: "bg-[var(--status-warning)]",
+            text: "text-[var(--status-warning)]",
           }
         : {
-            label: "BEKLEMEDE",
-            classes:
-              "bg-slate-700/50 text-slate-300 border border-slate-600/60",
-            dot: "bg-slate-400",
+            label: "Boşta",
+            dot: "bg-[var(--text-secondary)]",
+            text: "text-[var(--text-secondary)]",
           };
 
   const handleSpeedClick = (speed: SimulatorSpeed) => {
@@ -148,12 +143,12 @@ export function SimulatorControlBar({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Başlat / Duraklat / Sıfırla */}
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0B1120] p-1">
+          <div className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1">
             <button
               type="button"
               onClick={handleStart}
               disabled={controlLoading || !isConnected || isRunning}
-              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 ring-1 ring-inset ring-emerald-500/40 transition-colors hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               title="Canlı telemetri akışını seçili hızda başlat"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
@@ -164,7 +159,7 @@ export function SimulatorControlBar({
               type="button"
               onClick={handlePause}
               disabled={controlLoading || !isConnected || !isRunning}
-              className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 ring-1 ring-inset ring-amber-500/40 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+              className="scada-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
               title="Canlı akışı duraklat"
             >
               <Pause className="h-3.5 w-3.5" />
@@ -175,7 +170,7 @@ export function SimulatorControlBar({
               type="button"
               onClick={handleReset}
               disabled={controlLoading || !isConnected}
-              className="inline-flex items-center gap-1.5 rounded-md bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 ring-1 ring-inset ring-slate-700 transition-colors hover:bg-rose-500/20 hover:text-rose-200 hover:ring-rose-500/40 disabled:cursor-not-allowed disabled:opacity-45"
+              className="scada-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--status-critical)]"
               title="Simülatörü, canlı filo tamponlarını ve SQLite alarmlarını sıfırla"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -187,9 +182,9 @@ export function SimulatorControlBar({
           <div
             role="group"
             aria-label="Simülasyon Akış Hızı"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0B1120] p-1"
+            className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1"
           >
-            <span className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="px-2 text-[11px] font-medium text-[var(--text-secondary)]">
               Hız
             </span>
             {SPEED_OPTIONS.map((speed) => {
@@ -200,10 +195,10 @@ export function SimulatorControlBar({
                   type="button"
                   onClick={() => handleSpeedClick(speed)}
                   disabled={controlLoading && isRunning}
-                  className={`telemetry-num rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                  className={`telemetry-num rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                     active
-                      ? "bg-sky-500/25 text-sky-200 ring-1 ring-inset ring-sky-400/50"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                      ? "border border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--accent)]"
+                      : "border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {speed}x
@@ -213,15 +208,13 @@ export function SimulatorControlBar({
           </div>
         </div>
 
-        {/* Sağ: Canlı Simülatör Durum Rozeti & Backend Mesajı */}
+        {/* Sağ: Canlı Simülatör Durumu & Backend Mesajı */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold tracking-wider ${stateBadge.classes}`}
-          >
-            <span className={`h-2 w-2 rounded-full ${stateBadge.dot}`} />
-            {stateBadge.label}
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium">
+            <span className={`h-2 w-2 rounded-full ${stateMeta.dot}`} />
+            <span className={stateMeta.text}>{stateMeta.label}</span>
           </span>
-          <span className="max-w-md truncate text-xs text-slate-400">
+          <span className="max-w-md truncate text-xs text-[var(--text-secondary)]">
             {simulatorStatus?.message ?? "Backend simülatör durumu bekleniyor."}
           </span>
         </div>
@@ -231,9 +224,9 @@ export function SimulatorControlBar({
       {controlError && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-lg border border-red-500/45 bg-red-500/15 px-3 py-2 text-xs text-red-200"
+          className="flex items-center gap-2 rounded-md border border-[color-mix(in_srgb,var(--status-critical)_45%,var(--border-subtle))] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--status-critical)]"
         >
-          <AlertOctagon className="h-4 w-4 shrink-0 text-red-400" />
+          <AlertOctagon className="h-4 w-4 shrink-0" />
           <span>{controlError}</span>
         </div>
       )}
@@ -241,17 +234,17 @@ export function SimulatorControlBar({
       {/* Alt Satır: 4 Canlı Filo KPI Kutusu */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {/* 1. Aktif Makine */}
-        <div className="rounded-lg border border-slate-800/90 bg-[#0B1120]/80 px-3.5 py-3">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
+        <div className="scada-inset px-3.5 py-3">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
             <span>Aktif Makine</span>
-            <Cpu className="h-3.5 w-3.5 text-sky-400" />
+            <Cpu className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
-            <span className="telemetry-num text-xl font-bold text-slate-100">
+            <span className="telemetry-num text-xl font-semibold text-[var(--text-primary)]">
               {kpis.catalogOnline} / {MACHINE_CATALOG.length}
             </span>
             {kpis.externalIot > 0 && (
-              <span className="telemetry-num rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-sky-300 ring-1 ring-inset ring-sky-500/35">
+              <span className="telemetry-num rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--accent)]">
                 +{kpis.externalIot} IoT
               </span>
             )}
@@ -259,46 +252,64 @@ export function SimulatorControlBar({
         </div>
 
         {/* 2. Filo Ortalama Sağlık */}
-        <div className="rounded-lg border border-slate-800/90 bg-[#0B1120]/80 px-3.5 py-3">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
+        <div className="scada-inset px-3.5 py-3">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
             <span>Filo Ort. Sağlık</span>
-            <Gauge className="h-3.5 w-3.5 text-emerald-400" />
+            <Gauge className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
           </div>
           <div className="mt-1.5 flex items-baseline gap-1.5">
-            <span className="telemetry-num text-xl font-bold text-slate-100">
+            <span className="telemetry-num text-xl font-semibold text-[var(--text-primary)]">
               {kpis.avgHealth ?? "—"}
             </span>
             {kpis.avgHealth !== null && (
-              <span className="telemetry-num text-xs text-slate-400">/ 100</span>
+              <span className="telemetry-num text-xs text-[var(--text-secondary)]">
+                / 100
+              </span>
             )}
           </div>
         </div>
 
-        {/* 3. Bakım Planla (Sarı) */}
-        <div className="rounded-lg border border-amber-500/25 bg-amber-500/5 px-3.5 py-3">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-amber-300/90">
-            <span>Bakım Planla</span>
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+        {/* 3. Bakım Planla */}
+        <div className="scada-inset px-3.5 py-3">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--status-warning)]" />
+              <span>Bakım Planla</span>
+            </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1.5">
-            <span className="telemetry-num text-xl font-bold text-amber-300">
+            <span
+              className={`telemetry-num text-xl font-semibold ${
+                kpis.warningCount > 0
+                  ? "text-[var(--status-warning)]"
+                  : "text-[var(--text-primary)]"
+              }`}
+            >
               {kpis.warningCount}
             </span>
-            <span className="text-xs text-amber-200/70">makine</span>
+            <span className="text-xs text-[var(--text-secondary)]">makine</span>
           </div>
         </div>
 
-        {/* 4. Acil Müdahale (Kırmızı) */}
-        <div className="rounded-lg border border-red-500/30 bg-red-500/5 px-3.5 py-3">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-red-300/90">
-            <span>Acil Müdahale</span>
-            <Activity className="h-3.5 w-3.5 text-red-400" />
+        {/* 4. Acil Müdahale */}
+        <div className="scada-inset px-3.5 py-3">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--status-critical)]" />
+              <span>Acil Müdahale</span>
+            </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1.5">
-            <span className="telemetry-num text-xl font-bold text-red-300">
+            <span
+              className={`telemetry-num text-xl font-semibold ${
+                kpis.criticalCount > 0
+                  ? "text-[var(--status-critical)]"
+                  : "text-[var(--text-primary)]"
+              }`}
+            >
               {kpis.criticalCount}
             </span>
-            <span className="text-xs text-red-200/70">makine</span>
+            <span className="text-xs text-[var(--text-secondary)]">makine</span>
           </div>
         </div>
       </div>

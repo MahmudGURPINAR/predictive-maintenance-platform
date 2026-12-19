@@ -1,6 +1,7 @@
 import type {
   AlarmSeverity,
   AlarmsResponse,
+  ClearAlarmsResponse,
   CostSimulationRequest,
   CostSimulationResponse,
   FleetSnapshotResponse,
@@ -165,6 +166,12 @@ export function fetchAlarms(
     query ? `/api/v1/alarms?${query}` : "/api/v1/alarms",
     { signal }
   );
+}
+
+export function deleteAlarms(): Promise<ClearAlarmsResponse> {
+  return requestJson<ClearAlarmsResponse>("/api/v1/alarms", {
+    method: "DELETE",
+  });
 }
 
 export interface FetchRecentTelemetryParams {

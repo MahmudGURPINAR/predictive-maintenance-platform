@@ -23,7 +23,8 @@ export type WSEventType =
   | "snapshot"
   | "telemetry_update"
   | "alarm"
-  | "simulator_status";
+  | "simulator_status"
+  | "alarms_cleared";
 
 export type SensorMap = Record<string, number | string>;
 
@@ -156,6 +157,11 @@ export interface AlarmsResponse {
   items: AlarmOut[];
 }
 
+export interface ClearAlarmsResponse {
+  status: "ok";
+  deleted_count: number;
+}
+
 // =============================================================================
 // 6. Simülatör Kontrolü, Filo Anlık Görüntüsü, Geçmiş Telemetri & Sağlık
 // =============================================================================
@@ -244,6 +250,18 @@ export type WSLiveMessage =
       event: "simulator_status";
       timestamp: string;
       payload: SimulatorStatusResponse;
+    }
+  | {
+      event: "alarms_cleared";
+      type?: "alarms_cleared";
+      deleted_count?: number;
+      timestamp?: string;
+    }
+  | {
+      type: "alarms_cleared";
+      event?: never;
+      deleted_count?: number;
+      timestamp?: string;
     }
   | {
       event: "pong";

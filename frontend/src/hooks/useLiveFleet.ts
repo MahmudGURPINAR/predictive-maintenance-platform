@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   WS_LIVE_URL,
   controlSimulator,
+  deleteAlarms,
   fetchHealth,
 } from "../services/api";
 import type {
   AlarmOut,
+  ClearAlarmsResponse,
   HealthCheckResponse,
   PredictionResult,
   SimulatorControlRequest,
@@ -32,9 +34,13 @@ export interface LiveFleetState {
   lastEventAt: string | null;
   controlLoading: boolean;
   controlError: string | null;
+  clearAlarmsLoading: boolean;
+  clearAlarmsError: string | null;
+  alarmsClearedNonce: number;
   sendSimulatorControl: (
     payload: SimulatorControlRequest
   ) => Promise<SimulatorStatusResponse | null>;
+  clearAllAlarms: () => Promise<ClearAlarmsResponse | null>;
   refreshHealth: () => Promise<void>;
 }
 
@@ -100,6 +106,9 @@ export function useLiveFleet(): LiveFleetState {
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
   const [controlLoading, setControlLoading] = useState<boolean>(false);
   const [controlError, setControlError] = useState<string | null>(null);
+  const [clearAlarmsLoading, setClearAlarmsLoading] = useState<boolean>(false);
+  const [clearAlarmsError, setClearAlarmsError] = useState<string | null>(null);
+  const [alarmsClearedNonce, setAlarmsClearedNonce] = useState<number>(0);
 
   const isUnmountedRef = useRef<boolean>(false);
   const socketRef = useRef<WebSocket | null>(null);
@@ -111,6 +120,7 @@ export function useLiveFleet(): LiveFleetState {
     setMachines({});
     setMachineHistory({});
     setAlarms([]);
+    setAlarmsClearedNonce((n) => n + 1);
   }, []);
 
   const refreshHealth = useCallback(async () => {
@@ -139,6 +149,15 @@ export function useLiveFleet(): LiveFleetState {
       }
 
       if (msg.event === "pong") {
+        return;
+      }
+
+      if (msg.event === "alarms_cleared" || ("type" in msg && msg.type === "alarms_cleared")) {
+        setAlarms([]);
+        setAlarmsClearedNonce((n) => n + 1);
+        if (msg.timestamp) {
+          setLastEventAt(msg.timestamp);
+        }
         return;
       }
 
@@ -276,7 +295,11 @@ export function useLiveFleet(): LiveFleetState {
         }
         try {
           const parsed = JSON.parse(event.data) as WSLiveMessage;
-          if (parsed && typeof parsed === "object" && "event" in parsed) {
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            ("event" in parsed || "type" in parsed)
+          ) {
             handleLiveMessage(parsed);
           }
         } catch {
@@ -356,6 +379,32 @@ export function useLiveFleet(): LiveFleetState {
     [clearRuntimeBuffers]
   );
 
+  const clearAllAlarms = useCallback(async (): Promise<ClearAlarmsResponse | null> => {
+    setClearAlarmsLoading(true);
+    setClearAlarmsError(null);
+    try {
+      const result = await deleteAlarms();
+      if (!isUnmountedRef.current) {
+        setAlarms([]);
+        setAlarmsClearedNonce((n) => n + 1);
+      }
+      return result;
+    } catch (err) {
+      if (!isUnmountedRef.current) {
+        setClearAlarmsError(
+          err instanceof Error
+            ? err.message
+            : "Alarmlar temizlenirken hata oluştu."
+        );
+      }
+      return null;
+    } finally {
+      if (!isUnmountedRef.current) {
+        setClearAlarmsLoading(false);
+      }
+    }
+  }, []);
+
   return {
     wsStatus,
     backendHealth,
@@ -367,7 +416,11 @@ export function useLiveFleet(): LiveFleetState {
     lastEventAt,
     controlLoading,
     controlError,
+    clearAlarmsLoading,
+    clearAlarmsError,
+    alarmsClearedNonce,
     sendSimulatorControl,
+    clearAllAlarms,
     refreshHealth,
   };
 }

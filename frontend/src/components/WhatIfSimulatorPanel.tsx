@@ -288,6 +288,12 @@ function buildNasaPayload(state: NasaSensorsState): SensorMap {
   return payload;
 }
 
+function presetDotClass(tone: "green" | "yellow" | "red"): string {
+  if (tone === "green") return "bg-[var(--status-healthy)]";
+  if (tone === "yellow") return "bg-[var(--status-warning)]";
+  return "bg-[var(--status-critical)]";
+}
+
 export function WhatIfSimulatorPanel({
   machines,
   selectedMachineId,
@@ -332,7 +338,8 @@ export function WhatIfSimulatorPanel({
           {
             source_type: engine,
             sensors,
-            machine_id: engine === "ai4i_fault" ? "WHAT-IF-AI4I" : "WHAT-IF-NASA",
+            machine_id:
+              engine === "ai4i_fault" ? "WHAT-IF-AI4I" : "WHAT-IF-NASA",
             cycle: 1,
           },
           controller.signal
@@ -375,7 +382,9 @@ export function WhatIfSimulatorPanel({
       setAi4iState({
         type: toProductType(s.type ?? s.Type ?? s.type_code),
         air_temp: Number(
-          toNum(s.air_temp ?? s["Air temperature [K]"], base.air_temp).toFixed(1)
+          toNum(s.air_temp ?? s["Air temperature [K]"], base.air_temp).toFixed(
+            1
+          )
         ),
         process_temp: Number(
           toNum(
@@ -418,25 +427,25 @@ export function WhatIfSimulatorPanel({
       className="scada-panel space-y-5 p-4 sm:p-6"
     >
       {/* Üst Başlık ve Motor Seçici */}
-      <div className="flex flex-col gap-3 border-b border-slate-800 pb-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-sky-500/35 bg-sky-500/10 text-sky-400">
-            <SlidersHorizontal className="h-5 w-5" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+            <SlidersHorizontal className="h-4 w-4" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-slate-100 sm:text-lg">
+              <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                 What-If İnteraktif Sensör &amp; XAI Simülatörü
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
                 <Database className="h-3 w-3" />
                 DB&apos;ye Yazılmaz (Simülasyon)
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
               Sensör sürgülerini değiştirerek gerçek ML motorlarından anlık
-              sağlık skoru, SHAP kök neden analizi ve bakım reçetesi üretin
-              (POST /api/v1/what-if).
+              sağlık skoru, SHAP kök neden analizi ve bakım reçetesi üretin (
+              <span className="telemetry-num">POST /api/v1/what-if</span>).
             </p>
           </div>
         </div>
@@ -445,15 +454,15 @@ export function WhatIfSimulatorPanel({
         <div
           role="group"
           aria-label="What-If Motor Seçimi"
-          className="inline-flex rounded-lg border border-slate-800 bg-[#0B1120] p-1"
+          className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1"
         >
           <button
             type="button"
             onClick={() => setEngine("ai4i_fault")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
               engine === "ai4i_fault"
-                ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-inset ring-emerald-500/45"
-                : "text-slate-400 hover:text-slate-200"
+                ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
             <Wrench className="h-3.5 w-3.5" />
@@ -462,10 +471,10 @@ export function WhatIfSimulatorPanel({
           <button
             type="button"
             onClick={() => setEngine("nasa_rul")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
               engine === "nasa_rul"
-                ? "bg-sky-500/20 text-sky-200 ring-1 ring-inset ring-sky-400/50"
-                : "text-slate-400 hover:text-slate-200"
+                ? "border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
             <Flame className="h-3.5 w-3.5" />
@@ -474,31 +483,28 @@ export function WhatIfSimulatorPanel({
         </div>
       </div>
 
-      {/* Ana 12 Sütunlu Yerleşim: Sol Sürgüler (5/12), Sağ Canlı Model Çıktısı + SHAP + Reçete (7/12) */}
+      {/* Ana 12 Sütunlu Yerleşim */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Sol Sütun: Ön-Ayarlar & İnteraktif Sürgüler */}
-        <div className="space-y-4 rounded-xl border border-slate-800 bg-[#0B1120]/70 p-4 xl:col-span-5">
+        <div className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 xl:col-span-5">
           {/* Gerçek Test Ön-Ayarları + Canlı Makineden Kopyala */}
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-medium text-[var(--text-secondary)]">
               Gerçek Test Veri Ön-Ayarları
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {engine === "ai4i_fault"
                 ? AI4I_PRESETS.map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
                       onClick={() => setAi4iState(preset.values)}
-                      className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                        preset.tone === "green"
-                          ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                          : preset.tone === "yellow"
-                            ? "border-amber-500/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-                            : "border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20"
-                      }`}
+                      className="scada-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium"
                     >
-                      {preset.label}
+                      <span
+                        className={`h-2 w-2 rounded-full ${presetDotClass(preset.tone)}`}
+                      />
+                      <span>{preset.label}</span>
                     </button>
                   ))
                 : NASA_PRESETS.map((preset) => (
@@ -506,15 +512,12 @@ export function WhatIfSimulatorPanel({
                       key={preset.id}
                       type="button"
                       onClick={() => setNasaState(preset.values)}
-                      className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                        preset.tone === "green"
-                          ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                          : preset.tone === "yellow"
-                            ? "border-amber-500/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-                            : "border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20"
-                      }`}
+                      className="scada-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium"
                     >
-                      {preset.label}
+                      <span
+                        className={`h-2 w-2 rounded-full ${presetDotClass(preset.tone)}`}
+                      />
+                      <span>{preset.label}</span>
                     </button>
                   ))}
 
@@ -522,7 +525,7 @@ export function WhatIfSimulatorPanel({
                 <button
                   type="button"
                   onClick={handleCopyFromLive}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/25"
+                  className="scada-btn inline-flex items-center gap-1.5 border-[var(--accent)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent)]"
                   title={`Seçili canlı makinenin (${selectedMachineId}) anlık sensörlerini kopyala`}
                 >
                   <Copy className="h-3.5 w-3.5" />
@@ -534,10 +537,10 @@ export function WhatIfSimulatorPanel({
 
           {/* Motor B (AI4I) Sürgüleri */}
           {engine === "ai4i_fault" ? (
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {/* Ürün Kalite Tipi (L / M / H) */}
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2">
-                <span className="text-xs font-medium text-slate-300">
+              <div className="scada-inset flex items-center justify-between gap-2 px-3 py-2">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
                   Ürün Kalite Tipi
                 </span>
                 <div className="inline-flex gap-1">
@@ -548,10 +551,10 @@ export function WhatIfSimulatorPanel({
                       onClick={() =>
                         setAi4iState((prev) => ({ ...prev, type: tier }))
                       }
-                      className={`telemetry-num rounded px-3 py-1 text-xs font-bold transition-colors ${
+                      className={`telemetry-num rounded-md border px-3 py-1 text-xs font-semibold transition-colors ${
                         ai4iState.type === tier
-                          ? "bg-sky-500/25 text-sky-200 ring-1 ring-inset ring-sky-400/50"
-                          : "bg-slate-800 text-slate-400 hover:text-slate-200"
+                          ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)]"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {tier}
@@ -561,22 +564,22 @@ export function WhatIfSimulatorPanel({
               </div>
 
               {/* 5 Sensör Sürgüsü */}
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {AI4I_SLIDER_SPECS.map((spec) => {
                   const val = ai4iState[spec.key];
                   return (
                     <div
                       key={spec.key}
-                      className="rounded-lg border border-slate-800/80 bg-slate-900/45 px-3 py-2.5"
+                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <label
                           htmlFor={`whatif-ai4i-${spec.key}`}
-                          className="font-medium text-slate-200"
+                          className="font-medium text-[var(--text-primary)]"
                         >
                           {getSensorLabel(spec.key)}
                         </label>
-                        <span className="telemetry-num font-bold text-sky-300">
+                        <span className="telemetry-num font-semibold text-[var(--accent)]">
                           {val.toFixed(spec.decimals)} {spec.unit}
                         </span>
                       </div>
@@ -596,9 +599,9 @@ export function WhatIfSimulatorPanel({
                             }));
                           }
                         }}
-                        className="mt-2 h-1.5 w-full cursor-pointer accent-sky-400"
+                        className="mt-2 h-1.5 w-full cursor-pointer accent-[var(--accent)]"
                       />
-                      <div className="telemetry-num mt-1 flex justify-between text-[10px] text-slate-500">
+                      <div className="telemetry-num mt-1 flex justify-between text-[10px] text-[var(--text-secondary)]">
                         <span>{spec.min}</span>
                         <span>{spec.max}</span>
                       </div>
@@ -608,26 +611,32 @@ export function WhatIfSimulatorPanel({
               </div>
 
               {/* Türetilen Fiziksel Özellik Önizlemesi */}
-              <div className="rounded-lg border border-slate-800 bg-[#111827]/90 p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+                <p className="text-[11px] font-medium text-[var(--text-secondary)]">
                   Türetilen Fiziksel Özellikler (Canlı Hesap)
                 </p>
                 <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded bg-[#0B1120] px-2 py-1.5">
-                    <p className="text-[10px] text-slate-400">temp_diff</p>
-                    <p className="telemetry-num text-xs font-bold text-amber-300">
+                  <div className="scada-inset px-2 py-1.5">
+                    <p className="telemetry-num text-[10px] text-[var(--text-secondary)]">
+                      temp_diff
+                    </p>
+                    <p className="telemetry-num mt-0.5 text-xs font-semibold text-[var(--text-primary)]">
                       {derivedAi4i.tempDiff.toFixed(1)} K
                     </p>
                   </div>
-                  <div className="rounded bg-[#0B1120] px-2 py-1.5">
-                    <p className="text-[10px] text-slate-400">mech_power</p>
-                    <p className="telemetry-num text-xs font-bold text-sky-300">
+                  <div className="scada-inset px-2 py-1.5">
+                    <p className="telemetry-num text-[10px] text-[var(--text-secondary)]">
+                      mech_power
+                    </p>
+                    <p className="telemetry-num mt-0.5 text-xs font-semibold text-[var(--text-primary)]">
                       {derivedAi4i.mechPower.toFixed(0)}
                     </p>
                   </div>
-                  <div className="rounded bg-[#0B1120] px-2 py-1.5">
-                    <p className="text-[10px] text-slate-400">wear_torque</p>
-                    <p className="telemetry-num text-xs font-bold text-rose-300">
+                  <div className="scada-inset px-2 py-1.5">
+                    <p className="telemetry-num text-[10px] text-[var(--text-secondary)]">
+                      wear_torque
+                    </p>
+                    <p className="telemetry-num mt-0.5 text-xs font-semibold text-[var(--text-primary)]">
                       {derivedAi4i.wearTorque.toFixed(0)}
                     </p>
                   </div>
@@ -636,26 +645,26 @@ export function WhatIfSimulatorPanel({
             </div>
           ) : (
             /* Motor A (NASA) 6 Baskın Sensör Sürgüsü (17 Kanal Tam Gönderim) */
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {NASA_SLIDER_SPECS.map((spec) => {
                 const val = nasaState[spec.key];
                 return (
                   <div
                     key={spec.key}
-                    className="rounded-lg border border-slate-800/80 bg-slate-900/45 px-3 py-2.5"
+                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <label
                         htmlFor={`whatif-nasa-${spec.key}`}
-                        className="truncate font-medium text-slate-200"
+                        className="truncate font-medium text-[var(--text-primary)]"
                         title={getSensorLabel(spec.key)}
                       >
-                        <span className="telemetry-num mr-1.5 text-sky-400">
+                        <span className="telemetry-num mr-1.5 text-[var(--accent)]">
                           {spec.key}
                         </span>
                         {getSensorLabel(spec.key)}
                       </label>
-                      <span className="telemetry-num shrink-0 font-bold text-sky-300">
+                      <span className="telemetry-num shrink-0 font-semibold text-[var(--accent)]">
                         {val.toFixed(spec.decimals)}
                       </span>
                     </div>
@@ -675,9 +684,9 @@ export function WhatIfSimulatorPanel({
                           }));
                         }
                       }}
-                      className="mt-2 h-1.5 w-full cursor-pointer accent-sky-400"
+                      className="mt-2 h-1.5 w-full cursor-pointer accent-[var(--accent)]"
                     />
-                    <div className="telemetry-num mt-1 flex justify-between text-[10px] text-slate-500">
+                    <div className="telemetry-num mt-1 flex justify-between text-[10px] text-[var(--text-secondary)]">
                       <span>{spec.min}</span>
                       <span>{spec.max}</span>
                     </div>
@@ -685,10 +694,10 @@ export function WhatIfSimulatorPanel({
                 );
               })}
 
-              <p className="rounded-lg border border-slate-800/80 bg-[#111827]/80 px-3 py-2 text-[11px] text-slate-400">
+              <p className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
                 Kalan 11 aktif NASA kanalı (op1/op2, s2, s3, s6, s8, s13, s14,
                 s17, s20, s21) seçili ön-ayardan korunarak Backend&apos;e daima{" "}
-                <span className="telemetry-num font-semibold text-slate-200">
+                <span className="telemetry-num font-semibold text-[var(--text-primary)]">
                   17/17
                 </span>{" "}
                 tam sensör sözleşmesi gönderilir.
@@ -702,35 +711,35 @@ export function WhatIfSimulatorPanel({
           {error && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-lg border border-red-500/45 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-200"
+              className="flex items-center gap-2 rounded-md border border-[color-mix(in_srgb,var(--status-critical)_45%,var(--border-subtle))] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--status-critical)]"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+              <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Tahmin Özet Kartı */}
           <div
-            className={`rounded-xl border bg-[#0B1120]/80 p-4 ${statusStyle.border}`}
+            className={`rounded-lg border bg-[var(--bg-canvas)] p-4 ${statusStyle.border}`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${statusStyle.badge}`}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${statusStyle.badge}`}
                 >
                   <span className={`h-2 w-2 rounded-full ${statusStyle.dot}`} />
                   {formatHealthStatusLabel(result?.status)}
                 </span>
                 {result && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] text-slate-300">
+                  <span className="telemetry-num rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
                     persisted: false
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+              <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
                 {loading && (
-                  <span className="inline-flex items-center gap-1 text-sky-300">
+                  <span className="inline-flex items-center gap-1 text-[var(--accent)]">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     Hesaplanıyor...
                   </span>
@@ -746,16 +755,16 @@ export function WhatIfSimulatorPanel({
 
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {/* Sağlık Skoru */}
-              <div className="rounded-lg border border-slate-800 bg-[#111827] px-3.5 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="scada-inset px-3.5 py-3">
+                <p className="text-[11px] font-medium text-[var(--text-secondary)]">
                   Sağlık Skoru
                 </p>
                 <p
-                  className={`telemetry-num mt-1 text-2xl font-bold ${statusStyle.text}`}
+                  className={`telemetry-num mt-1 text-2xl font-semibold ${statusStyle.text}`}
                 >
                   {result ? result.health_score.toFixed(1) : "—"}
                   {result && (
-                    <span className="text-xs font-normal text-slate-500">
+                    <span className="text-xs font-normal text-[var(--text-secondary)]">
                       {" "}
                       / 100
                     </span>
@@ -765,11 +774,11 @@ export function WhatIfSimulatorPanel({
 
               {/* Motor A RUL veya Motor B Arıza Olasılığı */}
               {engine === "nasa_rul" ? (
-                <div className="rounded-lg border border-slate-800 bg-[#111827] px-3.5 py-3 sm:col-span-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="scada-inset px-3.5 py-3 sm:col-span-2">
+                  <p className="text-[11px] font-medium text-[var(--text-secondary)]">
                     Tahmini Kalan Faydalı Ömür (PyTorch LSTM)
                   </p>
-                  <p className="telemetry-num mt-1 text-2xl font-bold text-emerald-300">
+                  <p className="telemetry-num mt-1 text-2xl font-semibold text-[var(--text-primary)]">
                     {result && result.predicted_rul !== null
                       ? `${result.predicted_rul.toFixed(1)} / 125 döngü`
                       : "—"}
@@ -777,40 +786,45 @@ export function WhatIfSimulatorPanel({
                 </div>
               ) : (
                 <>
-                  <div className="rounded-lg border border-slate-800 bg-[#111827] px-3.5 py-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="scada-inset px-3.5 py-3">
+                    <p className="text-[11px] font-medium text-[var(--text-secondary)]">
                       Arıza Olasılığı (Eşik:{" "}
-                      {result?.optimal_threshold?.toFixed(2) ?? "0.09"})
+                      <span className="telemetry-num">
+                        {result?.optimal_threshold?.toFixed(2) ?? "0.09"}
+                      </span>
+                      )
                     </p>
-                    <p className="telemetry-num mt-1 text-2xl font-bold text-slate-100">
+                    <p className="telemetry-num mt-1 text-2xl font-semibold text-[var(--text-primary)]">
                       {result && result.failure_probability !== null
                         ? `%${(result.failure_probability * 100).toFixed(1)}`
                         : "—"}
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-slate-800 bg-[#111827] px-3.5 py-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="scada-inset px-3.5 py-3">
+                    <p className="text-[11px] font-medium text-[var(--text-secondary)]">
                       5-Sınıf Arıza Teşhisi
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       {result?.fault_class ? (
                         <>
                           <span
-                            className={`rounded px-2 py-0.5 text-xs font-bold ${
+                            className={`telemetry-num rounded-md border px-2 py-0.5 text-xs font-semibold ${
                               result.fault_class === "Normal"
-                                ? "bg-emerald-500/15 text-emerald-300"
-                                : "bg-red-500/20 text-red-300"
+                                ? "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--status-healthy)]"
+                                : "border-[color-mix(in_srgb,var(--status-critical)_42%,var(--border-subtle))] bg-[var(--bg-surface)] text-[var(--status-critical)]"
                             }`}
                           >
                             {result.fault_class}
                           </span>
-                          <span className="truncate text-[11px] text-slate-300">
+                          <span className="truncate text-[11px] text-[var(--text-secondary)]">
                             {FAULT_CLASS_LABELS[result.fault_class]}
                           </span>
                         </>
                       ) : (
-                        <span className="telemetry-num text-slate-500">—</span>
+                        <span className="telemetry-num text-[var(--text-secondary)]">
+                          —
+                        </span>
                       )}
                     </div>
                   </div>

@@ -1,4 +1,5 @@
 import type {
+  AlarmOut,
   AlarmSeverity,
   FaultClass,
   HealthColor,
@@ -149,39 +150,44 @@ export function getStatusBadgeStyle(color: HealthColor | undefined): StatusStyle
     case "green":
       return {
         badge:
-          "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40",
-        dot: "bg-emerald-400",
-        border: "border-emerald-500/35",
-        text: "text-emerald-400",
-        bar: "bg-emerald-500",
-        hex: "#10B981",
+          "bg-[var(--bg-elevated)] text-[var(--status-healthy)] border border-[color-mix(in_srgb,var(--status-healthy)_35%,var(--border-subtle))]",
+        dot: "bg-[var(--status-healthy)]",
+        border: "border-[var(--border-subtle)]",
+        text: "text-[var(--status-healthy)]",
+        bar: "bg-[var(--status-healthy)]",
+        hex: "var(--status-healthy)",
       };
     case "yellow":
       return {
-        badge: "bg-amber-500/15 text-amber-300 border border-amber-500/40",
-        dot: "bg-amber-400",
-        border: "border-amber-500/40",
-        text: "text-amber-400",
-        bar: "bg-amber-500",
-        hex: "#F59E0B",
+        badge:
+          "bg-[var(--bg-elevated)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_38%,var(--border-subtle))]",
+        dot: "bg-[var(--status-warning)]",
+        border:
+          "border-[color-mix(in_srgb,var(--status-warning)_40%,var(--border-subtle))]",
+        text: "text-[var(--status-warning)]",
+        bar: "bg-[var(--status-warning)]",
+        hex: "var(--status-warning)",
       };
     case "red":
       return {
-        badge: "bg-red-500/15 text-red-300 border border-red-500/45",
-        dot: "bg-red-400",
-        border: "border-red-500/45",
-        text: "text-red-400",
-        bar: "bg-red-500",
-        hex: "#EF4444",
+        badge:
+          "bg-[var(--bg-elevated)] text-[var(--status-critical)] border border-[color-mix(in_srgb,var(--status-critical)_42%,var(--border-subtle))]",
+        dot: "bg-[var(--status-critical)]",
+        border:
+          "border-[color-mix(in_srgb,var(--status-critical)_45%,var(--border-subtle))]",
+        text: "text-[var(--status-critical)]",
+        bar: "bg-[var(--status-critical)]",
+        hex: "var(--status-critical)",
       };
     default:
       return {
-        badge: "bg-slate-700/40 text-slate-300 border border-slate-600/50",
-        dot: "bg-slate-400",
-        border: "border-slate-700",
-        text: "text-slate-400",
-        bar: "bg-slate-600",
-        hex: "#64748B",
+        badge:
+          "bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]",
+        dot: "bg-[var(--text-secondary)]",
+        border: "border-[var(--border-subtle)]",
+        text: "text-[var(--text-secondary)]",
+        bar: "bg-[var(--border-strong)]",
+        hex: "var(--text-secondary)",
       };
   }
 }
@@ -192,23 +198,74 @@ export function getHealthBarColor(color: HealthColor | undefined): string {
 
 export function getSeverityStyle(severity: AlarmSeverity): {
   badge: string;
+  dot: string;
   border: string;
+  text: string;
   label: string;
 } {
   if (severity === "critical") {
     return {
-      badge: "bg-red-500/20 text-red-300 border border-red-500/45",
-      border: "border-l-red-500",
+      badge:
+        "bg-[var(--bg-elevated)] text-[var(--status-critical)] border border-[color-mix(in_srgb,var(--status-critical)_40%,var(--border-subtle))]",
+      dot: "bg-[var(--status-critical)]",
+      border: "border-l-[var(--status-critical)]",
+      text: "text-[var(--status-critical)]",
       label: "KRİTİK",
     };
   }
   return {
-    badge: "bg-amber-500/20 text-amber-300 border border-amber-500/45",
-    border: "border-l-amber-500",
+    badge:
+      "bg-[var(--bg-elevated)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_40%,var(--border-subtle))]",
+    dot: "bg-[var(--status-warning)]",
+    border: "border-l-[var(--status-warning)]",
+    text: "text-[var(--status-warning)]",
     label: "UYARI",
   };
 }
 
 export function formatHealthStatusLabel(status: HealthStatus | undefined): string {
   return status ?? "VERİ BEKLENİYOR";
+}
+
+const CRITICAL_CLASS_CHANGE_RE =
+  /KRİTİK SINIF DEĞİŞİMİ:\s*([A-Z]+(?:\s*(?:→|->)\s*[A-Z]+)?)/;
+const CLASS_CHANGE_RE =
+  /SINIF DEĞİŞİMİ:\s*([A-Z]+(?:\s*(?:→|->)\s*[A-Z]+)?)/;
+
+/**
+ * Alarm durum geçiş metnini backend + frontend + CSV genelinde tutarlı biçimlendirir.
+ * Aynı kritik seviyede arıza sınıfı değiştiğinde "ACİL MÜDAHALE → ACİL MÜDAHALE" yerine
+ * "KRİTİK SINIF DEĞİŞİMİ: <ÖNCEKİ> → <YENİ>" (veya önceki sınıf yoksa "<YENİ>") döner.
+ */
+export function formatAlarmTransition(alarm: AlarmOut): string {
+  if (alarm.previous_status && alarm.previous_status !== alarm.status) {
+    return `${alarm.previous_status} → ${alarm.status}`;
+  }
+
+  if (alarm.previous_status && alarm.previous_status === alarm.status) {
+    const criticalMatch = alarm.message?.match(CRITICAL_CLASS_CHANGE_RE);
+    if (criticalMatch?.[1]) {
+      return `KRİTİK SINIF DEĞİŞİMİ: ${criticalMatch[1].replace(/\s*->\s*/g, " → ")}`;
+    }
+
+    if (alarm.status === "ACİL MÜDAHALE") {
+      if (alarm.fault_class && alarm.fault_class !== "Normal") {
+        return `KRİTİK SINIF DEĞİŞİMİ: ${alarm.fault_class}`;
+      }
+      return alarm.status;
+    }
+
+    const classMatch = alarm.message?.match(CLASS_CHANGE_RE);
+    if (classMatch?.[1]) {
+      return `SINIF DEĞİŞİMİ: ${classMatch[1].replace(/\s*->\s*/g, " → ")}`;
+    }
+
+    if (alarm.fault_class && alarm.fault_class !== "Normal") {
+      return `SINIF DEĞİŞİMİ: ${alarm.fault_class}`;
+    }
+
+    return alarm.status;
+  }
+
+  return alarm.status;
 }
