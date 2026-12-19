@@ -1,6 +1,6 @@
 """Dual-engine real-time decision, TreeExplainer XAI, and Turkish recipe engine.
 
-Loads Stage 1 trained models, scalers, TreeExplainers, metadata, and JSON
+Loads trained ML models, scalers, TreeExplainers, metadata, and JSON
 reports strictly read-only at initialization time. Supports NASA C-MAPSS RUL
 (Motor A: PyTorch LSTM + XGBoost TreeExplainer), AI4I 2020 dual-task fault
 diagnosis (Motor B: XGBoost weighted binary + 5-class + TreeExplainer), and
@@ -95,7 +95,7 @@ class _MachineRuntimeState:
 
 
 def classify_health_score(health_score: float) -> tuple[HealthStatus, HealthColor]:
-    """Map unified 0-100 health score to Anayasa status band and color."""
+    """Map unified 0-100 health score to SCADA status band and color."""
     if not math.isfinite(health_score):
         raise ValueError(f"health_score must be finite, got {health_score!r}.")
     score = float(np.clip(health_score, 0.0, 100.0))
@@ -536,7 +536,7 @@ class PredictiveMaintenanceEngine:
         self.ai4i_scaler: Any = joblib.load(ai4i_scaler_path)
         self.ai4i_explainer: Any = joblib.load(ai4i_explainer_path)
 
-        # --- Stage 1 Reports (read-only) ---
+        # --- ML Evaluation Reports (read-only) ---
         self._metrics_report: dict[str, Any] = _load_strict_json(
             self.reports_dir / "metrics.json"
         )
@@ -911,7 +911,7 @@ class PredictiveMaintenanceEngine:
         return transition
 
     # -------------------------------------------------------------------------
-    # Public API Methods (Stage 2 Endpoints)
+    # Public API Methods (REST Endpoints)
     # -------------------------------------------------------------------------
 
     def evaluate_telemetry(
@@ -1088,7 +1088,7 @@ class PredictiveMaintenanceEngine:
         )
 
     def get_model_metrics(self) -> dict[str, Any]:
-        """Return merged Stage 1 model metrics, confusion matrices, and cost summary."""
+        """Return merged ML model metrics, confusion matrices, and cost summary."""
         return {
             "nasa_rul": copy.deepcopy(self._metrics_report["nasa_rul"]),
             "ai4i_fault": copy.deepcopy(self._metrics_report["ai4i_fault"]),

@@ -1,12 +1,12 @@
-"""Stage 1 End-to-End Integration, Latency, Leakage, and Contract Verification.
+"""ML Pipeline End-to-End Integration, Latency, Leakage, and Contract Verification.
 
 100% read-only verification script covering Motor A (NASA C-MAPSS FD001 RUL),
 Motor B (AI4I 2020 Fault Diagnosis & Cost Optimization), real-time TreeExplainer
 SHAP latency, strict JSON reports, and the 6-machine simulator fleet contract.
 
 Usage:
-    python -m ml.verify_stage1
-    python -m ml.verify_stage1 --json
+    python -m ml.verify_ml
+    python -m ml.verify_ml --json
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-# Allow running both `python -m ml.verify_stage1` and `python ml/verify_stage1.py`
+# Allow running both `python -m ml.verify_ml` and `python ml/verify_ml.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -123,7 +123,7 @@ def check_artifacts_exist(
     reports_dir: str | Path | None = None,
     processed_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Verify all 16 required Stage 1 artifacts exist and are non-empty."""
+    """Verify all 16 required ML artifacts exist and are non-empty."""
     _, m_dir, r_dir, p_dir, _ = _resolve_dirs(
         project_root=project_root,
         models_dir=models_dir,
@@ -150,9 +150,9 @@ def check_artifacts_exist(
             total_bytes += size
 
     if missing:
-        raise FileNotFoundError(f"Missing required Stage 1 artifacts ({len(missing)}): {missing}")
+        raise FileNotFoundError(f"Missing required ML artifacts ({len(missing)}): {missing}")
     if empty:
-        raise ValueError(f"Empty (0-byte) Stage 1 artifacts ({len(empty)}): {empty}")
+        raise ValueError(f"Empty (0-byte) ML artifacts ({len(empty)}): {empty}")
 
     return {
         "files_verified": len(checks),
@@ -374,7 +374,7 @@ def check_motor_a_live_and_whatif(
     models_dir: str | Path | None = None,
     processed_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Simulate Stage 2 live buffer, What-If, CUDA/CPU LSTM, and SHAP latency for Motor A."""
+    """Simulate Backend live buffer, What-If, CUDA/CPU LSTM, and SHAP latency for Motor A."""
     _, m_dir, _, p_dir, _ = _resolve_dirs(
         project_root=project_root,
         models_dir=models_dir,
@@ -523,7 +523,7 @@ def check_motor_b_live_and_whatif(
     models_dir: str | Path | None = None,
     processed_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Simulate Stage 2 live inference, What-If, 5-class diagnosis, and SHAP latency for Motor B."""
+    """Simulate Backend live inference, What-If, 5-class diagnosis, and SHAP latency for Motor B."""
     _, m_dir, _, p_dir, _ = _resolve_dirs(
         project_root=project_root,
         models_dir=models_dir,
@@ -787,7 +787,7 @@ def run_all_checks(
 
 
 def _print_human_report(report: dict[str, Any]) -> None:
-    print("=== Stage 1 End-to-End Integration & Contract Verification ===")
+    print("=== ML Pipeline End-to-End Integration & Contract Verification ===")
     for item in report["checks"]:
         tag = "[PASS]" if item["passed"] else "[FAIL]"
         if item["passed"]:
@@ -812,7 +812,7 @@ def _print_human_report(report: dict[str, Any]) -> None:
 
     status_word = "PASSED" if report["passed"] else "FAILED"
     print(
-        f"STAGE 1 VERIFICATION: {status_word} "
+        f"ML PIPELINE VERIFICATION: {status_word} "
         f"({report['checks_passed']}/{report['checks_total']}) "
         f"[{report['total_elapsed_ms']}ms]"
     )
@@ -820,7 +820,7 @@ def _print_human_report(report: dict[str, Any]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Read-only Stage 1 integration, leakage, latency, and contract verification."
+        description="Read-only ML integration, leakage, latency, and contract verification."
     )
     parser.add_argument(
         "--json",

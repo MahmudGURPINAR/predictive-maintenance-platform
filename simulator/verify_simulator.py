@@ -1,13 +1,13 @@
-"""End-to-end Stage 3 Live Fleet Simulator, Integrated FastAPI/WS, and CLI/ESP32 verifier.
+"""End-to-end Simulator Live Fleet Simulator, Integrated FastAPI/WS, and CLI/ESP32 verifier.
 
 Runs 6 verification suites against isolated temporary disk SQLite WAL databases
 with zero repository side effects and strict SHA-256 read-only protection over
-all 16 Stage 1 ML/report/profile artifacts.
+all 16 ML ML/report/profile artifacts.
 
 Usage:
-    python -m simulator.verify_stage3
-    python -m simulator.verify_stage3 --json
-    python -m simulator.verify_stage3 --project-root <path> --json
+    python -m simulator.verify_simulator
+    python -m simulator.verify_simulator --json
+    python -m simulator.verify_simulator --project-root <path> --json
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from typing import Any
 import httpx
 from sqlalchemy import text
 
-# Support both `python -m simulator.verify_stage3` and `python simulator/verify_stage3.py`
+# Support both `python -m simulator.verify_simulator` and `python simulator/verify_simulator.py`
 PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -51,7 +51,7 @@ with warnings.catch_warnings():
     )
     from fastapi.testclient import TestClient
 
-STAGE1_ARTIFACT_REL_PATHS: tuple[str, ...] = (
+ML_ARTIFACT_REL_PATHS: tuple[str, ...] = (
     # ml/models/ (11)
     "ml/models/nasa_best_model.pt",
     "ml/models/nasa_lstm_model.pt",
@@ -83,7 +83,7 @@ _DB_SUFFIXES: tuple[str, ...] = (".db", ".sqlite", ".sqlite3", ".db-wal", ".db-s
 
 def _sha256_file(path: Path) -> str:
     if not path.is_file():
-        raise FileNotFoundError(f"Required Stage 1 artifact not found: {path}")
+        raise FileNotFoundError(f"Required ML artifact not found: {path}")
     digest = hashlib.sha256()
     with path.open("rb") as fh:
         for chunk in iter(lambda: fh.read(65536), b""):
@@ -91,9 +91,9 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _snapshot_stage1_hashes(project_root: Path) -> dict[str, str]:
+def _snapshot_ml_hashes(project_root: Path) -> dict[str, str]:
     return {
-        rel: _sha256_file(project_root / rel) for rel in STAGE1_ARTIFACT_REL_PATHS
+        rel: _sha256_file(project_root / rel) for rel in ML_ARTIFACT_REL_PATHS
     }
 
 
@@ -133,9 +133,9 @@ def check_profiles_and_protocol(
     project_root: str | Path = PROJECT_ROOT,
     _ctx: _VerificationContext | None = None,
 ) -> dict[str, Any]:
-    """Suite 1: Stage 1 SHA-256 baseline, 6 unseen profiles (945 records), protocol & clean DB."""
+    """Suite 1: ML SHA-256 baseline, 6 unseen profiles (945 records), protocol & clean DB."""
     root = Path(project_root).resolve()
-    initial_hashes = _snapshot_stage1_hashes(root)
+    initial_hashes = _snapshot_ml_hashes(root)
     if _ctx is not None:
         _ctx.initial_hashes = initial_hashes
 
@@ -171,7 +171,7 @@ def check_profiles_and_protocol(
         )
 
     return {
-        "stage1_artifacts_hashed": len(initial_hashes),
+        "ml_artifacts_hashed": len(initial_hashes),
         "machines": len(profiles),
         "total_records": total_records,
         "protocol_satisfied": True,
@@ -376,7 +376,7 @@ def check_wrap_around_and_noloop(
     async def _run() -> dict[str, Any]:
         async def _mutating_ingest(payload: Any) -> None:
             # Mutate delivered payload sensors to prove source profile records remain immutable
-            payload.sensors["__stage3_mutation_probe__"] = 999.0
+            payload.sensors["__sim_mutation_probe__"] = 999.0
 
         sim_loop = FleetReplaySimulator(
             ingest_fn=_mutating_ingest,
@@ -408,7 +408,7 @@ def check_wrap_around_and_noloop(
                 raise AssertionError(
                     f"Source profile sensors mutated for {profile.machine_id}!"
                 )
-            if "__stage3_mutation_probe__" in current_first:
+            if "__sim_mutation_probe__" in current_first:
                 raise AssertionError(
                     f"Mutation probe leaked into source profile {profile.machine_id}!"
                 )
@@ -702,24 +702,24 @@ def check_graceful_shutdown_zero_leaks(
             shutil.rmtree(shutdown_dir, ignore_errors=True)
 
 
-def check_stage1_invariance_and_clean_workspace(
+def check_ml_invariance_and_clean_workspace(
     project_root: str | Path = PROJECT_ROOT,
     _ctx: _VerificationContext | None = None,
 ) -> dict[str, Any]:
-    """Suite 6: Verify 16/16 Stage 1 SHA-256 invariance and zero stray DB files in workspace."""
+    """Suite 6: Verify 16/16 ML SHA-256 invariance and zero stray DB files in workspace."""
     root = Path(project_root).resolve()
-    current_hashes = _snapshot_stage1_hashes(root)
+    current_hashes = _snapshot_ml_hashes(root)
 
     if _ctx is not None:
         if not _ctx.initial_hashes:
-            raise RuntimeError("Missing initial Stage 1 SHA-256 baseline hashes.")
+            raise RuntimeError("Missing initial ML SHA-256 baseline hashes.")
         drifted = [
             rel
             for rel, old_h in _ctx.initial_hashes.items()
             if current_hashes.get(rel) != old_h
         ]
         if drifted:
-            raise AssertionError(f"Stage 1 artifacts mutated during verification: {drifted}")
+            raise AssertionError(f"ML artifacts mutated during verification: {drifted}")
 
     if DEFAULT_DB_PATH.exists():
         raise AssertionError(
@@ -735,7 +735,7 @@ def check_stage1_invariance_and_clean_workspace(
         raise AssertionError(f"Stray SQLite artifacts detected in workspace: {stray_all}")
 
     return {
-        "stage1_sha256_verified": len(current_hashes),
+        "ml_sha256_verified": len(current_hashes),
         "default_db_exists": False,
         "stray_db_files": 0,
     }
@@ -747,7 +747,7 @@ def check_stage1_invariance_and_clean_workspace(
 
 
 def run_all_checks(project_root: str | Path = PROJECT_ROOT) -> dict[str, Any]:
-    """Execute all 6 Stage 3 verification suites and return a strict-JSON report."""
+    """Execute all 6 Simulator verification suites and return a strict-JSON report."""
     root = Path(project_root).resolve()
     t_total = time.perf_counter()
 
@@ -757,13 +757,13 @@ def run_all_checks(project_root: str | Path = PROJECT_ROOT) -> dict[str, Any]:
         ("check_wrap_around_and_noloop", check_wrap_around_and_noloop),
         ("check_external_cli_http_native_and_esp32", check_external_cli_http_native_and_esp32),
         ("check_graceful_shutdown_zero_leaks", check_graceful_shutdown_zero_leaks),
-        ("check_stage1_invariance_and_clean_workspace", check_stage1_invariance_and_clean_workspace),
+        ("check_ml_invariance_and_clean_workspace", check_ml_invariance_and_clean_workspace),
     )
 
     results: list[dict[str, Any]] = []
     passed_count = 0
 
-    with tempfile.TemporaryDirectory(prefix="pdm_verify_stage3_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pdm_verify_simulator_") as tmp_name:
         ctx = _VerificationContext(project_root=root, temp_dir=Path(tmp_name))
         for name, fn in suites:
             t0 = time.perf_counter()
@@ -809,7 +809,7 @@ def _format_check_summary(check: dict[str, Any]) -> str:
     d = check["details"]
     if name == "check_profiles_and_protocol":
         return (
-            f"artifacts={d['stage1_artifacts_hashed']}, fleet={d['machines']}, "
+            f"artifacts={d['ml_artifacts_hashed']}, fleet={d['machines']}, "
             f"records={d['total_records']}, protocol={d['protocol_satisfied']}"
         )
     if name == "check_integrated_live_ws_and_control":
@@ -836,9 +836,9 @@ def _format_check_summary(check: dict[str, Any]) -> str:
             f"state={d['state_after_shutdown']}, leaked_tasks={d['leaked_tasks']}, "
             f"cleanup={d['windows_cleanup_ok']}"
         )
-    if name == "check_stage1_invariance_and_clean_workspace":
+    if name == "check_ml_invariance_and_clean_workspace":
         return (
-            f"stage1_sha256={d['stage1_sha256_verified']}/16 unchanged, "
+            f"ml_sha256={d['ml_sha256_verified']}/16 unchanged, "
             f"default_db={d['default_db_exists']}, stray_dbs={d['stray_db_files']}"
         )
     return json.dumps(d, allow_nan=False)
@@ -847,7 +847,7 @@ def _format_check_summary(check: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "End-to-end Stage 3 Live Fleet Simulator, Integrated FastAPI/WS, "
+            "End-to-end Simulator Live Fleet Simulator, Integrated FastAPI/WS, "
             "and External HTTP/CLI (native & iot_esp32) verifier."
         )
     )
@@ -871,7 +871,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(json.dumps(report, allow_nan=False, ensure_ascii=False) + "\n")
     else:
         print(
-            "=== Stage 3 End-to-End Live Fleet Simulator, WS & External CLI/ESP32 Verification ==="
+            "=== Simulator End-to-End Live Fleet Simulator, WS & External CLI/ESP32 Verification ==="
         )
         for chk in report["checks"]:
             tag = "[PASS]" if chk["passed"] else "[FAIL]"
@@ -880,7 +880,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         status = "PASSED" if report["passed"] else "FAILED"
         print(
-            f"STAGE 3 VERIFICATION: {status} "
+            f"SIMULATOR VERIFICATION: {status} "
             f"({report['checks_passed']}/{report['checks_total']}) [{report['elapsed_ms']}ms]"
         )
 
@@ -889,12 +889,12 @@ def main(argv: list[str] | None = None) -> int:
 
 __all__ = [
     "PROJECT_ROOT",
-    "STAGE1_ARTIFACT_REL_PATHS",
+    "ML_ARTIFACT_REL_PATHS",
     "check_external_cli_http_native_and_esp32",
     "check_graceful_shutdown_zero_leaks",
     "check_integrated_live_ws_and_control",
     "check_profiles_and_protocol",
-    "check_stage1_invariance_and_clean_workspace",
+    "check_ml_invariance_and_clean_workspace",
     "check_wrap_around_and_noloop",
     "main",
     "run_all_checks",

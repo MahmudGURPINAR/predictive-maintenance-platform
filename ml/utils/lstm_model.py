@@ -1,6 +1,6 @@
 """PyTorch LSTM regressor and portable checkpoint utilities for NASA C-MAPSS RUL.
 
-Separated from ml/01_nasa_rul_train.py so Stage 2 backend/engine.py can cleanly
+Separated from ml/01_nasa_rul_train.py so backend/engine.py can cleanly
 import the model definition and checkpoint loader.
 """
 

@@ -1,5 +1,5 @@
 /**
- * Backend Pydantic v2 (backend/schemas.py) ve Stage 1 ML raporları
+ * Backend Pydantic v2 (backend/schemas.py) ve ML değerlendirme raporları
  * (GET /api/v1/model-metrics) ile %100 birebir eşleşen TypeScript sözleşmeleri.
  * Tüm alan adları backend JSON yanıtlarındaki gibi snake_case tutulmuştur.
  */

@@ -1,6 +1,6 @@
 """Leakage-free data loading and feature engineering utilities.
 
-Single source of truth for both Stage 1 offline model training and Stage 2
+Single source of truth for both offline model training and live backend
 real-time inference (NASA C-MAPSS FD001 RUL + AI4I 2020 fault diagnosis).
 """
 

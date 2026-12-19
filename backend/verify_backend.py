@@ -1,13 +1,13 @@
-"""End-to-end Stage 2 Backend, WebSocket, SQLite WAL, and ESP32 contract verifier.
+"""End-to-end Backend Backend, WebSocket, SQLite WAL, and ESP32 contract verifier.
 
 Runs 6 verification suites against isolated temporary disk SQLite WAL databases
 with zero repository side effects and strict SHA-256 read-only protection over
-all 16 Stage 1 ML/report/profile artifacts.
+all 16 ML ML/report/profile artifacts.
 
 Usage:
-    python -m backend.verify_stage2
-    python -m backend.verify_stage2 --json
-    python -m backend.verify_stage2 --project-root <path> --json
+    python -m backend.verify_backend
+    python -m backend.verify_backend --json
+    python -m backend.verify_backend --project-root <path> --json
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-# Support both `python -m backend.verify_stage2` and `python backend/verify_stage2.py`
+# Support both `python -m backend.verify_backend` and `python backend/verify_backend.py`
 PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -43,7 +43,7 @@ with warnings.catch_warnings():
     )
     from fastapi.testclient import TestClient
 
-STAGE1_ARTIFACT_REL_PATHS: tuple[str, ...] = (
+ML_ARTIFACT_REL_PATHS: tuple[str, ...] = (
     # ml/models/ (11)
     "ml/models/nasa_best_model.pt",
     "ml/models/nasa_lstm_model.pt",
@@ -73,7 +73,7 @@ STAGE1_ARTIFACT_REL_PATHS: tuple[str, ...] = (
 
 def _sha256_file(path: Path) -> str:
     if not path.is_file():
-        raise FileNotFoundError(f"Required Stage 1 artifact not found: {path}")
+        raise FileNotFoundError(f"Required ML artifact not found: {path}")
     digest = hashlib.sha256()
     with path.open("rb") as fh:
         for chunk in iter(lambda: fh.read(65536), b""):
@@ -81,9 +81,9 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _snapshot_stage1_hashes(project_root: Path) -> dict[str, str]:
+def _snapshot_ml_hashes(project_root: Path) -> dict[str, str]:
     return {
-        rel: _sha256_file(project_root / rel) for rel in STAGE1_ARTIFACT_REL_PATHS
+        rel: _sha256_file(project_root / rel) for rel in ML_ARTIFACT_REL_PATHS
     }
 
 
@@ -193,9 +193,9 @@ def check_health_cors_and_startup(
     project_root: str | Path = PROJECT_ROOT,
     _ctx: _VerificationContext | None = None,
 ) -> dict[str, Any]:
-    """Suite 1: Stage 1 SHA-256 baseline, lifespan startup, health & CORS."""
+    """Suite 1: ML SHA-256 baseline, lifespan startup, health & CORS."""
     root = Path(project_root).resolve()
-    initial_hashes = _snapshot_stage1_hashes(root)
+    initial_hashes = _snapshot_ml_hashes(root)
     if _ctx is not None:
         _ctx.initial_hashes = initial_hashes
 
@@ -254,7 +254,7 @@ def check_health_cors_and_startup(
                 _ctx.shared_engine = app.state.engine
 
         return {
-            "stage1_artifacts_hashed": len(initial_hashes),
+            "ml_artifacts_hashed": len(initial_hashes),
             "nasa_model": body["nasa_model"],
             "ai4i_binary_model": body["ai4i_binary_model"],
             "ai4i_multiclass_model": body["ai4i_multiclass_model"],
@@ -815,18 +815,18 @@ def check_simulator_hook_and_disk_persistence(
             own_tmp.cleanup()
 
 
-def check_latency_and_stage1_invariance(
+def check_latency_and_ml_invariance(
     project_root: str | Path = PROJECT_ROOT,
     _ctx: _VerificationContext | None = None,
 ) -> dict[str, Any]:
-    """Suite 6: Motor A/B end-to-end inference latency (<150ms) & Stage 1 SHA-256 invariance."""
+    """Suite 6: Motor A/B end-to-end inference latency (<150ms) & ML SHA-256 invariance."""
     root = Path(project_root).resolve()
     own_tmp: tempfile.TemporaryDirectory[str] | None = None
     try:
         if _ctx is None:
             own_tmp = tempfile.TemporaryDirectory(prefix="pdm_s2_c6_")
             ctx = _VerificationContext(project_root=root, temp_dir=Path(own_tmp.name))
-            ctx.initial_hashes = _snapshot_stage1_hashes(root)
+            ctx.initial_hashes = _snapshot_ml_hashes(root)
         else:
             ctx = _ctx
 
@@ -874,16 +874,16 @@ def check_latency_and_stage1_invariance(
                 f"Inference latency exceeded 150ms limit: Motor A={avg_a:.2f}ms, Motor B={avg_b:.2f}ms"
             )
 
-        current_hashes = _snapshot_stage1_hashes(root)
+        current_hashes = _snapshot_ml_hashes(root)
         if not ctx.initial_hashes:
-            raise RuntimeError("Missing initial Stage 1 SHA-256 baseline hashes.")
+            raise RuntimeError("Missing initial ML SHA-256 baseline hashes.")
         drifted = [
             rel
             for rel, old_h in ctx.initial_hashes.items()
             if current_hashes.get(rel) != old_h
         ]
         if drifted:
-            raise AssertionError(f"Stage 1 artifacts mutated during verification: {drifted}")
+            raise AssertionError(f"ML artifacts mutated during verification: {drifted}")
 
         if DEFAULT_DB_PATH.exists():
             raise AssertionError(
@@ -905,7 +905,7 @@ def check_latency_and_stage1_invariance(
             "motor_b_avg_ms": round(avg_b, 3),
             "motor_a_samples": len(ctx.motor_a_latencies_ms),
             "motor_b_samples": len(ctx.motor_b_latencies_ms),
-            "stage1_sha256_verified": len(current_hashes),
+            "ml_sha256_verified": len(current_hashes),
             "default_db_exists": False,
         }
     finally:
@@ -919,7 +919,7 @@ def check_latency_and_stage1_invariance(
 
 
 def run_all_checks(project_root: str | Path = PROJECT_ROOT) -> dict[str, Any]:
-    """Execute all 6 Stage 2 verification suites and return a strict-JSON report."""
+    """Execute all 6 Backend verification suites and return a strict-JSON report."""
     root = Path(project_root).resolve()
     t_total = time.perf_counter()
 
@@ -929,13 +929,13 @@ def run_all_checks(project_root: str | Path = PROJECT_ROOT) -> dict[str, Any]:
         ("check_websocket_live_stream", check_websocket_live_stream),
         ("check_whatif_cost_and_metrics", check_whatif_cost_and_metrics),
         ("check_simulator_hook_and_disk_persistence", check_simulator_hook_and_disk_persistence),
-        ("check_latency_and_stage1_invariance", check_latency_and_stage1_invariance),
+        ("check_latency_and_ml_invariance", check_latency_and_ml_invariance),
     )
 
     results: list[dict[str, Any]] = []
     passed_count = 0
 
-    with tempfile.TemporaryDirectory(prefix="pdm_verify_stage2_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pdm_verify_backend_") as tmp_name:
         ctx = _VerificationContext(project_root=root, temp_dir=Path(tmp_name))
         for name, fn in suites:
             t0 = time.perf_counter()
@@ -981,7 +981,7 @@ def _format_check_summary(check: dict[str, Any]) -> str:
     d = check["details"]
     if name == "check_health_cors_and_startup":
         return (
-            f"artifacts={d['stage1_artifacts_hashed']}, nasa={d['nasa_model']}, "
+            f"artifacts={d['ml_artifacts_hashed']}, nasa={d['nasa_model']}, "
             f"ai4i={d['ai4i_binary_model']}/{d['ai4i_multiclass_model']}, cors={d['cors_origin']}"
         )
     if name == "check_telemetry_esp32_and_alarms":
@@ -1005,18 +1005,18 @@ def _format_check_summary(check: dict[str, Any]) -> str:
             f"hook={d['hook_events']}, wal={d['wal_journal_mode']}, "
             f"restart_alarms={d['restart_alarms_preserved']}, cleanup={d['windows_cleanup_ok']}"
         )
-    if name == "check_latency_and_stage1_invariance":
+    if name == "check_latency_and_ml_invariance":
         return (
             f"MotorA_avg={d['motor_a_avg_ms']}ms (<150ms), "
             f"MotorB_avg={d['motor_b_avg_ms']}ms (<150ms), "
-            f"stage1_sha256={d['stage1_sha256_verified']}/16 unchanged"
+            f"ml_sha256={d['ml_sha256_verified']}/16 unchanged"
         )
     return json.dumps(d, allow_nan=False)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="End-to-end Stage 2 Backend, WebSocket, SQLite WAL, and ESP32 contract verifier."
+        description="End-to-end Backend Backend, WebSocket, SQLite WAL, and ESP32 contract verifier."
     )
     parser.add_argument(
         "--json",
@@ -1037,13 +1037,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.json_output:
         sys.stdout.write(json.dumps(report, allow_nan=False, ensure_ascii=False) + "\n")
     else:
-        print("=== Stage 2 End-to-End Backend, WebSocket, SQLite & ESP32 Verification ===")
+        print("=== Backend End-to-End Backend, WebSocket, SQLite & ESP32 Verification ===")
         for chk in report["checks"]:
             tag = "[PASS]" if chk["passed"] else "[FAIL]"
             print(f"{tag} {chk['name']} ({chk['elapsed_ms']}ms): {_format_check_summary(chk)}")
         status = "PASSED" if report["passed"] else "FAILED"
         print(
-            f"STAGE 2 VERIFICATION: {status} "
+            f"BACKEND VERIFICATION: {status} "
             f"({report['checks_passed']}/{report['checks_total']}) [{report['elapsed_ms']}ms]"
         )
 
@@ -1052,9 +1052,9 @@ def main(argv: list[str] | None = None) -> int:
 
 __all__ = [
     "PROJECT_ROOT",
-    "STAGE1_ARTIFACT_REL_PATHS",
+    "ML_ARTIFACT_REL_PATHS",
     "check_health_cors_and_startup",
-    "check_latency_and_stage1_invariance",
+    "check_latency_and_ml_invariance",
     "check_simulator_hook_and_disk_persistence",
     "check_telemetry_esp32_and_alarms",
     "check_websocket_live_stream",

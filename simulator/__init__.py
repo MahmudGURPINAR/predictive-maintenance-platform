@@ -1,4 +1,4 @@
-"""Stage 3 live fleet telemetry replay simulator package.
+"""Live fleet telemetry replay simulator package.
 
 Lazily re-exports the read-only unseen test-profile loader, the async
 FleetReplaySimulator compatible with backend.main.SimulatorControllerProtocol

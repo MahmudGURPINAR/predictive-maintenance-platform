@@ -1,4 +1,4 @@
-"""SQLite + SQLAlchemy 2.x persistence layer for Stage 2 Backend.
+"""SQLite + SQLAlchemy 2.x persistence layer for the Backend API.
 
 Provides timezone-safe UTCDateTime storage, TelemetryLog and AlarmLog ORM
 models aligned 1-to-1 with backend.schemas, and DatabaseManager supporting

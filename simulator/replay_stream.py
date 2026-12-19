@@ -1,6 +1,6 @@
 """Modular asynchronous 6-machine fleet replay simulator and standalone HTTP CLI.
 
-Streams real, unseen test telemetry from Stage 1 profiles:
+Streams real, unseen test telemetry from unseen test profiles:
   - data/processed/nasa_sim_profiles.json (MCH-001..MCH-003, nasa_rul)
   - data/processed/ai4i_sim_profiles.json (MCH-004..MCH-006, ai4i_fault)
 
@@ -65,7 +65,7 @@ _PROFILE_RELATIVE_PATHS: tuple[Path, ...] = (
 
 @dataclass(frozen=True)
 class MachineProfile:
-    """Immutable telemetry replay profile loaded from Stage 1 processed JSON."""
+    """Immutable telemetry replay profile loaded from processed test JSON."""
 
     machine_id: str
     display_name: str
@@ -134,7 +134,7 @@ def load_fleet_profiles(
     project_root: str | Path | None = None,
     machine_filter: Sequence[str] | None = None,
 ) -> list[MachineProfile]:
-    """Load the 6 unseen Stage 1 test machine profiles in read-only mode.
+    """Load the 6 unseen test machine profiles in read-only mode.
 
     Args:
         project_root: Project root containing ``data/processed/*.json``.
@@ -702,7 +702,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m simulator.replay_stream",
         description=(
-            "Stream real unseen Stage 1 test telemetry (MCH-001..MCH-006) "
+            "Stream real unseen test telemetry (MCH-001..MCH-006) "
             "to POST /api/v1/telemetry."
         ),
     )

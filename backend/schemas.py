@@ -1,4 +1,4 @@
-"""Pydantic v2 REST and WebSocket data contracts for Stage 2-4 Backend/Frontend.
+"""Pydantic v2 REST and WebSocket data contracts for Backend and Frontend.
 
 Single source of truth for telemetry ingestion (NASA C-MAPSS, AI4I 2020, and
 hardware-agnostic ESP32/IoT devices), dual-engine prediction results, real-time

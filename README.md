@@ -138,14 +138,14 @@ Ham veri dosyaları (`train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt`, `ai4i
 | `DELETE` | `/api/v1/alarms` | SQLite `alarms` tablosunu temizler ve WS istemcilerine `alarms_cleared` yayınlar |
 | `POST` | `/api/v1/what-if` | DB/WS yan etkisiz (`persisted: false`) anlık tahmin + SHAP + bakım reçetesi |
 | `POST` | `/api/v1/cost-simulation` | Dinamik `fn_cost`/`fp_cost` değerlerine göre 91 noktalı maliyet eğrisi ve ROI |
-| `GET` | `/api/v1/model-metrics` | Birleşik Aşama 1 model metrikleri, karmaşıklık matrisleri ve maliyet özeti |
+| `GET` | `/api/v1/model-metrics` | Birleşik ML model metrikleri, karmaşıklık matrisleri ve maliyet özeti |
 | `POST` | `/api/v1/simulator/control` | Entegre simülatör kontrolü (`start`/`pause`/`reset`, `speed: 1\|5\|10`) |
 | `GET` | `/api/v1/simulator/status` | Güncel simülatör durumu ve hız bilgisi |
 | `WS` | `/ws/live` | Canlı SCADA yayını (`snapshot`, `telemetry_update`, `alarm`, `alarms_cleared`, `simulator_status`, `ping`/`pong`) |
 
 ---
 
-## 6. Doğrulanmış Model Metrikleri (Aşama 1)
+## 6. Doğrulanmış Model Metrikleri
 
 ### Motor A — NASA C-MAPSS FD001 (`unit_id` bazlı %80/%20 bölme, `RUL <= 125`, 107 özellik)
 | Model | Val RMSE | Val R² | Test RMSE | Test R² | Test NASA Skor | Rol |
@@ -170,20 +170,20 @@ Ham veri dosyaları (`train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt`, `ai4i
 Platformun tüm katmanlarını uçtan uca doğrulamak için proje kökünden aşağıdaki komutları çalıştırabilirsiniz:
 
 ```powershell
-# Aşama 1: ML artefaktları, sıfır veri sızıntısı, GPU/CPU çıkarım ve SHAP gecikme doğrulaması (6/6)
-.\.venv\Scripts\python.exe -m ml.verify_stage1
+# ML Hattı: ML artefaktları, sıfır veri sızıntısı, GPU/CPU çıkarım ve SHAP gecikme doğrulaması (6/6)
+.\.venv\Scripts\python.exe -m ml.verify_ml
 
-# Aşama 2: FastAPI REST, WS /ws/live, SQLite WAL, What-If, Maliyet ve ESP32 doğrulaması (6/6)
-.\.venv\Scripts\python.exe -m backend.verify_stage2
+# Backend & API: FastAPI REST, WS /ws/live, SQLite WAL, What-If, Maliyet ve ESP32 doğrulaması (6/6)
+.\.venv\Scripts\python.exe -m backend.verify_backend
 
-# Aşama 3: 6 makinelik canlı filo simülatörü, hız/duraklat/sıfırla ve harici CLI/ESP32 doğrulaması (6/6)
-.\.venv\Scripts\python.exe -m simulator.verify_stage3
+# Canlı Filo Simülatörü: 6 makinelik canlı filo simülatörü, hız/duraklat/sıfırla ve harici CLI/ESP32 doğrulaması (6/6)
+.\.venv\Scripts\python.exe -m simulator.verify_simulator
 
-# Aşama 4: Frontend TypeScript tip denetimi ve üretim derlemesi
+# Frontend: Frontend TypeScript tip denetimi ve üretim derlemesi
 npm run --prefix frontend typecheck
 npm run --prefix frontend build
 ```
 
 ### Doğrulama & Güvenlik Özeti (V2)
-- **Uçtan Uca Regresyon:** `18/18 PASSED` (`ml.verify_stage1` 6/6, `backend.verify_stage2` 6/6, `simulator.verify_stage3` 6/6), `typecheck` ve `build` 0 hata.
+- **Uçtan Uca Regresyon:** `18/18 PASSED` (`ml.verify_ml` 6/6, `backend.verify_backend` 6/6, `simulator.verify_simulator` 6/6), `typecheck` ve `build` 0 hata.
 - **Güvenlik Kapısı:** `npm audit` **0 zafiyet** (200 paket), 0 gizli anahtar/`.env` sızıntısı, yalnızca açık `localhost`/`127.0.0.1` CORS listesi, 0 XSS vektörü, PyTorch `weights_only=True`, SQLAlchemy parametreli ORM ve OWASP CSV-injection korumalı UTF-8 BOM dışa aktarma.

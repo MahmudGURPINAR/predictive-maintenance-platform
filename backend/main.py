@@ -124,13 +124,13 @@ class ConnectionManager:
 
 
 # =============================================================================
-# Modular Simulator Control Hook (Stage 3 Contract)
+# Modular Simulator Control Hook
 # =============================================================================
 
 
 @runtime_checkable
 class SimulatorControllerProtocol(Protocol):
-    """Protocol implemented by Stage 3 simulator/replay_stream.py controller."""
+    """Protocol implemented by simulator/replay_stream.py controller."""
 
     async def start(self, speed: SimulatorSpeed) -> None: ...
 
@@ -146,7 +146,7 @@ class SimulatorControllerProtocol(Protocol):
 
 
 class SimulatorHookManager:
-    """Manages simulator runtime state and optional Stage 3 controller hook."""
+    """Manages simulator runtime state and optional simulator controller hook."""
 
     def __init__(
         self,

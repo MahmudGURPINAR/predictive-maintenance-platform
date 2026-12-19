@@ -252,7 +252,7 @@ def compute_cost_curve(
 ) -> dict[str, Any]:
     """Scan probability thresholds to minimize total FN/FP maintenance cost.
 
-    Shared by both offline Stage 1 optimization and Stage 2 POST /api/v1/cost-simulation.
+    Shared by both offline threshold optimization and live POST /api/v1/cost-simulation.
     """
     if fn_cost < 0.0 or fp_cost < 0.0:
         raise ValueError(
