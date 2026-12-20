@@ -28,6 +28,9 @@ jobs:
           pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.14.1"
           pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -r requirements-dev.txt
 
+      - name: Run ruff lint check
+        run: ruff check .
+
       - name: Run pytest suite
         run: pytest -v
 

@@ -1,0 +1,13 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/verify_backend.py" = ["E402"]
+"ml/01_nasa_rul_train.py" = ["E402"]
+"ml/02_ai4i_fault_train.py" = ["E402"]
+"ml/verify_ml.py" = ["E402"]
+"simulator/verify_simulator.py" = ["E402"]

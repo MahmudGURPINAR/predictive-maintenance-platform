@@ -1,4 +1,4 @@
-# Predictive Maintenance Platform - ML Bagimliliklari (Python 3.13.5)
+# Predictive Maintenance Platform - ML Bagimliliklari (Python 3.12+)
 # NVIDIA GPU (CUDA 12.6) destekli PyTorch kurulumu icin opsiyonel komut:
 #   pip install torch --index-url https://download.pytorch.org/whl/cu126
 
