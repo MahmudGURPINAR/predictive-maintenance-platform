@@ -14,14 +14,31 @@ import type {
   WhatIfResponse,
 } from "../types/api";
 
-export const API_BASE_URL: string = (
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
-).replace(/\/+$/, "");
+function resolveApiBaseUrl(): string {
+  const raw = import.meta.env.VITE_API_BASE_URL;
+  if (raw === undefined) {
+    return "http://127.0.0.1:8000";
+  }
+  const trimmed = raw.trim();
+  if (trimmed === "" || trimmed === "/") {
+    return "";
+  }
+  return trimmed.replace(/\/+$/, "");
+}
+
+export const API_BASE_URL: string = resolveApiBaseUrl();
 
 function deriveWsLiveUrl(apiBaseUrl: string): string {
   const configured = import.meta.env.VITE_WS_URL?.trim();
   if (configured) {
     return configured.replace(/\/+$/, "");
+  }
+  if (apiBaseUrl === "") {
+    if (typeof window !== "undefined" && window.location) {
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      return `${protocol}//${window.location.host}/ws/live`;
+    }
+    return "ws://127.0.0.1:8000/ws/live";
   }
   if (apiBaseUrl.startsWith("https://")) {
     return `${apiBaseUrl.replace(/^https:\/\//, "wss://")}/ws/live`;
