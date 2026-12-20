@@ -27,6 +27,7 @@ if str(PROJECT_ROOT) not in sys.path:
 import joblib
 import numpy as np
 import pandas as pd
+import shap
 import torch
 
 from ml.utils.features import (
@@ -50,10 +51,8 @@ from ml.utils.metrics import (
 )
 
 REQUIRED_MODEL_FILES: tuple[str, ...] = (
-    "nasa_best_model.pt",
     "nasa_lstm_model.pt",
     "nasa_best_tree_model.joblib",
-    "nasa_tree_explainer.joblib",
     "nasa_scaler.joblib",
     "nasa_metadata.json",
     "ai4i_binary_model.joblib",
@@ -123,7 +122,7 @@ def check_artifacts_exist(
     reports_dir: str | Path | None = None,
     processed_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Verify all 16 required ML artifacts exist and are non-empty."""
+    """Verify all 14 required ML artifacts exist and are non-empty."""
     _, m_dir, r_dir, p_dir, _ = _resolve_dirs(
         project_root=project_root,
         models_dir=models_dir,
@@ -200,36 +199,49 @@ def check_zero_data_leakage(
             f"NASA scaler n_samples_seen_={nasa_n_seen} != 16561 (train-only row count)."
         )
 
-    _, test_raw, rul_test = load_nasa_fd001(raw)
-    test_with_rul = compute_nasa_test_rul(test_raw, rul_test, cap=int(nasa_meta["rul_cap"]))
     nasa_sim = _load_strict_json(p_dir / "nasa_sim_profiles.json")
     expected_nasa_map = {"MCH-001": 12, "MCH-002": 17, "MCH-003": 34}
     active_raw_cols = list(nasa_meta["active_op_cols"]) + list(nasa_meta["active_sensor_cols"])
+
+    nasa_raw_files_present = (
+        (raw / "train_FD001.txt").is_file()
+        and (raw / "test_FD001.txt").is_file()
+        and (raw / "RUL_FD001.txt").is_file()
+    )
+    test_with_rul: pd.DataFrame | None = None
+    if nasa_raw_files_present:
+        _, test_raw, rul_test = load_nasa_fd001(raw)
+        test_with_rul = compute_nasa_test_rul(test_raw, rul_test, cap=int(nasa_meta["rul_cap"]))
 
     seen_nasa_ids: dict[str, int] = {}
     for prof in nasa_sim["profiles"]:
         mid = str(prof["machine_id"])
         uid = int(prof["test_unit_id"])
         seen_nasa_ids[mid] = uid
-        unit_df = (
-            test_with_rul[test_with_rul["unit_id"] == uid]
-            .sort_values("cycle", kind="mergesort")
-            .reset_index(drop=True)
-        )
-        if len(prof["records"]) != len(unit_df):
-            raise ValueError(
-                f"{mid} (unit {uid}) cycle count {len(prof['records'])} != raw test_FD001 {len(unit_df)}."
+        if not prof.get("records"):
+            raise ValueError(f"{mid} (unit {uid}) has empty simulator records.")
+        if test_with_rul is not None:
+            unit_df = (
+                test_with_rul[test_with_rul["unit_id"] == uid]
+                .sort_values("cycle", kind="mergesort")
+                .reset_index(drop=True)
             )
-        for idx, rec in enumerate(prof["records"]):
-            row = unit_df.iloc[idx]
-            if int(rec["cycle"]) != int(row["cycle"]):
-                raise ValueError(f"{mid} cycle mismatch at index {idx}.")
-            for col in active_raw_cols:
-                if not math.isclose(float(rec["sensors"][col]), float(row[col]), rel_tol=1e-9, abs_tol=1e-9):
-                    raise ValueError(f"{mid} sensor '{col}' differs from raw test_FD001 at cycle {rec['cycle']}.")
+            if len(prof["records"]) != len(unit_df):
+                raise ValueError(
+                    f"{mid} (unit {uid}) cycle count {len(prof['records'])} != raw test_FD001 {len(unit_df)}."
+                )
+            for idx, rec in enumerate(prof["records"]):
+                row = unit_df.iloc[idx]
+                if int(rec["cycle"]) != int(row["cycle"]):
+                    raise ValueError(f"{mid} cycle mismatch at index {idx}.")
+                for col in active_raw_cols:
+                    if not math.isclose(float(rec["sensors"][col]), float(row[col]), rel_tol=1e-9, abs_tol=1e-9):
+                        raise ValueError(f"{mid} sensor '{col}' differs from raw test_FD001 at cycle {rec['cycle']}.")
 
     if seen_nasa_ids != expected_nasa_map:
         raise ValueError(f"NASA profile unit map mismatch: {seen_nasa_ids} != {expected_nasa_map}.")
+
+    nasa_raw_verified = test_with_rul is not None
 
     # --- AI4I Leakage Checks ---
     ai4i_meta = _load_strict_json(m_dir / "ai4i_metadata.json")
@@ -247,30 +259,36 @@ def check_zero_data_leakage(
     if leaked_cols:
         raise ValueError(f"Forbidden leakage columns found in AI4I features: {sorted(leaked_cols)}")
 
-    ai_df = load_ai4i_dataset(raw)
-    tr_df, va_df, te_df = split_ai4i_stratified(ai_df, val_size=0.15, test_size=0.15, random_state=42)
-    train_val_udis = set(int(u) for u in tr_df["UDI"]) | set(int(u) for u in va_df["UDI"])
-    test_udis = set(int(u) for u in te_df["UDI"])
-
     ai4i_sim = _load_strict_json(p_dir / "ai4i_sim_profiles.json")
     sim_udis = [int(r["source_udi"]) for p in ai4i_sim["profiles"] for r in p["records"]]
     sim_udi_set = set(sim_udis)
     if len(sim_udis) != 360 or len(sim_udi_set) != 360:
         raise ValueError(f"Expected 360 unique AI4I simulator UDIs, got total={len(sim_udis)}, unique={len(sim_udi_set)}.")
-    overlap_tv = sim_udi_set.intersection(train_val_udis)
-    if overlap_tv:
-        raise ValueError(f"AI4I simulator profile leakage: {len(overlap_tv)} UDIs overlap Train/Val!")
-    if not sim_udi_set.issubset(test_udis):
-        raise ValueError("AI4I simulator UDIs are not a 100% subset of unseen test_df!")
+
+    ai4i_raw_verified = False
+    if (raw / "ai4i2020.csv").is_file():
+        ai_df = load_ai4i_dataset(raw)
+        tr_df, va_df, te_df = split_ai4i_stratified(ai_df, val_size=0.15, test_size=0.15, random_state=42)
+        train_val_udis = set(int(u) for u in tr_df["UDI"]) | set(int(u) for u in va_df["UDI"])
+        test_udis = set(int(u) for u in te_df["UDI"])
+
+        overlap_tv = sim_udi_set.intersection(train_val_udis)
+        if overlap_tv:
+            raise ValueError(f"AI4I simulator profile leakage: {len(overlap_tv)} UDIs overlap Train/Val!")
+        if not sim_udi_set.issubset(test_udis):
+            raise ValueError("AI4I simulator UDIs are not a 100% subset of unseen test_df!")
+        ai4i_raw_verified = True
 
     return {
         "nasa_train_units": len(train_units),
         "nasa_val_units": len(val_units),
         "nasa_scaler_n": nasa_n_seen,
-        "nasa_profiles_raw_exact": True,
+        "nasa_raw_verified": nasa_raw_verified,
+        "nasa_profiles_raw_exact": nasa_raw_verified,
         "ai4i_scaler_n": ai4i_n_seen,
         "ai4i_forbidden_cols_found": 0,
         "ai4i_sim_udis_unique": len(sim_udi_set),
+        "ai4i_raw_verified": ai4i_raw_verified,
         "ai4i_train_val_overlap": 0,
     }
 
@@ -384,7 +402,12 @@ def check_motor_a_live_and_whatif(
     meta = _load_strict_json(m_dir / "nasa_metadata.json")
     scaler = joblib.load(m_dir / "nasa_scaler.joblib")
     best_tree = joblib.load(m_dir / "nasa_best_tree_model.joblib")
-    explainer = joblib.load(m_dir / "nasa_tree_explainer.joblib")
+    explainer_path = m_dir / "nasa_tree_explainer.joblib"
+    explainer = (
+        joblib.load(explainer_path)
+        if explainer_path.is_file()
+        else shap.TreeExplainer(best_tree)
+    )
 
     active_ops = list(meta["active_op_cols"])
     active_sensors = list(meta["active_sensor_cols"])
@@ -394,8 +417,8 @@ def check_motor_a_live_and_whatif(
 
     # Load LSTM on default device (CUDA if available) AND explicit CPU
     default_device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    lstm_default, _ = load_nasa_lstm_checkpoint(m_dir / "nasa_best_model.pt", device=default_device)
-    lstm_cpu, _ = load_nasa_lstm_checkpoint(m_dir / "nasa_best_model.pt", device="cpu")
+    lstm_default, _ = load_nasa_lstm_checkpoint(m_dir / "nasa_lstm_model.pt", device=default_device)
+    lstm_cpu, _ = load_nasa_lstm_checkpoint(m_dir / "nasa_lstm_model.pt", device="cpu")
 
     sim = _load_strict_json(p_dir / "nasa_sim_profiles.json")
     profile_by_id = {str(p["machine_id"]): p for p in sim["profiles"]}

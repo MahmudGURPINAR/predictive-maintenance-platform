@@ -2,7 +2,7 @@
 
 Runs 6 verification suites against isolated temporary disk SQLite WAL databases
 with zero repository side effects and strict SHA-256 read-only protection over
-all 16 ML ML/report/profile artifacts.
+all 14 ML model/report/profile artifacts.
 
 Usage:
     python -m simulator.verify_simulator
@@ -52,11 +52,9 @@ with warnings.catch_warnings():
     from fastapi.testclient import TestClient
 
 ML_ARTIFACT_REL_PATHS: tuple[str, ...] = (
-    # ml/models/ (11)
-    "ml/models/nasa_best_model.pt",
+    # ml/models/ (9)
     "ml/models/nasa_lstm_model.pt",
     "ml/models/nasa_best_tree_model.joblib",
-    "ml/models/nasa_tree_explainer.joblib",
     "ml/models/nasa_scaler.joblib",
     "ml/models/nasa_metadata.json",
     "ml/models/ai4i_binary_model.joblib",
@@ -706,7 +704,7 @@ def check_ml_invariance_and_clean_workspace(
     project_root: str | Path = PROJECT_ROOT,
     _ctx: _VerificationContext | None = None,
 ) -> dict[str, Any]:
-    """Suite 6: Verify 16/16 ML SHA-256 invariance and zero stray DB files in workspace."""
+    """Suite 6: Verify 14/14 ML SHA-256 invariance and zero stray DB files in workspace."""
     root = Path(project_root).resolve()
     current_hashes = _snapshot_ml_hashes(root)
 
@@ -838,7 +836,7 @@ def _format_check_summary(check: dict[str, Any]) -> str:
         )
     if name == "check_ml_invariance_and_clean_workspace":
         return (
-            f"ml_sha256={d['ml_sha256_verified']}/16 unchanged, "
+            f"ml_sha256={d['ml_sha256_verified']}/{len(ML_ARTIFACT_REL_PATHS)} unchanged, "
             f"default_db={d['default_db_exists']}, stray_dbs={d['stray_db_files']}"
         )
     return json.dumps(d, allow_nan=False)

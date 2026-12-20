@@ -2,7 +2,7 @@
 
 Runs 6 verification suites against isolated temporary disk SQLite WAL databases
 with zero repository side effects and strict SHA-256 read-only protection over
-all 16 ML ML/report/profile artifacts.
+all 14 ML model/report/profile artifacts.
 
 Usage:
     python -m backend.verify_backend
@@ -44,11 +44,9 @@ with warnings.catch_warnings():
     from fastapi.testclient import TestClient
 
 ML_ARTIFACT_REL_PATHS: tuple[str, ...] = (
-    # ml/models/ (11)
-    "ml/models/nasa_best_model.pt",
+    # ml/models/ (9)
     "ml/models/nasa_lstm_model.pt",
     "ml/models/nasa_best_tree_model.joblib",
-    "ml/models/nasa_tree_explainer.joblib",
     "ml/models/nasa_scaler.joblib",
     "ml/models/nasa_metadata.json",
     "ml/models/ai4i_binary_model.joblib",
@@ -1009,7 +1007,7 @@ def _format_check_summary(check: dict[str, Any]) -> str:
         return (
             f"MotorA_avg={d['motor_a_avg_ms']}ms (<150ms), "
             f"MotorB_avg={d['motor_b_avg_ms']}ms (<150ms), "
-            f"ml_sha256={d['ml_sha256_verified']}/16 unchanged"
+            f"ml_sha256={d['ml_sha256_verified']}/{len(ML_ARTIFACT_REL_PATHS)} unchanged"
         )
     return json.dumps(d, allow_nan=False)
 

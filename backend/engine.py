@@ -23,6 +23,7 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
+import shap
 
 from backend.schemas import (
     AlarmSeverity,
@@ -503,14 +504,23 @@ class PredictiveMaintenanceEngine:
 
         nasa_model_path = self.project_root / str(nasa_meta["best_model_path"])
         nasa_scaler_path = self.project_root / str(nasa_meta["scaler_path"])
-        nasa_explainer_path = self.project_root / str(nasa_meta["explainer_path"])
+        nasa_explainer_rel = nasa_meta.get("explainer_path")
+        nasa_explainer_path = (
+            self.project_root / str(nasa_explainer_rel)
+            if nasa_explainer_rel
+            else None
+        )
 
         self.nasa_lstm_model, self.nasa_lstm_meta = load_nasa_lstm_checkpoint(
             nasa_model_path, device=device
         )
         self.device: str = str(self.nasa_lstm_meta["device"])
         self.nasa_scaler: Any = joblib.load(nasa_scaler_path)
-        self.nasa_explainer: Any = joblib.load(nasa_explainer_path)
+        if nasa_explainer_path is not None and nasa_explainer_path.is_file():
+            self.nasa_explainer: Any = joblib.load(nasa_explainer_path)
+        else:
+            nasa_tree_path = self.project_root / str(nasa_meta["best_tree_model_path"])
+            self.nasa_explainer = shap.TreeExplainer(joblib.load(nasa_tree_path))
 
         # --- Motor B (AI4I 2020) artifacts (read-only) ---
         ai4i_meta = _load_strict_json(self.models_dir / "ai4i_metadata.json")
@@ -529,12 +539,20 @@ class PredictiveMaintenanceEngine:
         ai4i_binary_path = self.project_root / str(ai4i_meta["binary_model_path"])
         ai4i_mc_path = self.project_root / str(ai4i_meta["multiclass_model_path"])
         ai4i_scaler_path = self.project_root / str(ai4i_meta["scaler_path"])
-        ai4i_explainer_path = self.project_root / str(ai4i_meta["explainer_path"])
+        ai4i_explainer_rel = ai4i_meta.get("explainer_path")
+        ai4i_explainer_path = (
+            self.project_root / str(ai4i_explainer_rel)
+            if ai4i_explainer_rel
+            else None
+        )
 
         self.ai4i_binary_model: Any = joblib.load(ai4i_binary_path)
         self.ai4i_multiclass_model: Any = joblib.load(ai4i_mc_path)
         self.ai4i_scaler: Any = joblib.load(ai4i_scaler_path)
-        self.ai4i_explainer: Any = joblib.load(ai4i_explainer_path)
+        if ai4i_explainer_path is not None and ai4i_explainer_path.is_file():
+            self.ai4i_explainer: Any = joblib.load(ai4i_explainer_path)
+        else:
+            self.ai4i_explainer = shap.TreeExplainer(self.ai4i_binary_model)
 
         # --- ML Evaluation Reports (read-only) ---
         self._metrics_report: dict[str, Any] = _load_strict_json(

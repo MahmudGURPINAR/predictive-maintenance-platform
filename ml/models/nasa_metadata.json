@@ -1,7 +1,7 @@
 {
   "best_model_name": "lstm",
   "best_model_type": "lstm",
-  "best_model_path": "ml/models/nasa_best_model.pt",
+  "best_model_path": "ml/models/nasa_lstm_model.pt",
   "best_tree_model_name": "xgboost",
   "best_tree_model_path": "ml/models/nasa_best_tree_model.joblib",
   "explainer_path": "ml/models/nasa_tree_explainer.joblib",

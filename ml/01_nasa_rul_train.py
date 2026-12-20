@@ -555,9 +555,11 @@ def main() -> None:
     joblib.dump(scaler, scaler_path)
     joblib.dump(best_tree_model, best_tree_path)
 
-    print(f"Building shap.TreeExplainer for {best_tree_model_name}...")
+    print(f"Validating shap.TreeExplainer for {best_tree_model_name} (built in memory at runtime)...")
     tree_explainer = shap.TreeExplainer(best_tree_model)
-    joblib.dump(tree_explainer, explainer_path)
+    _ = tree_explainer.shap_values(x_val[:1])
+    if explainer_path.exists():
+        explainer_path.unlink()
 
     lstm_extra_meta = {
         "best_epoch": int(lstm_best_epoch),
@@ -576,24 +578,16 @@ def main() -> None:
         extra_meta=lstm_extra_meta,
     )
 
-    # Save copy of overall best model and clean opposite stale extension if any
+    # Point to the single best model checkpoint and clean any stale legacy files
     best_joblib_path = models_dir / "nasa_best_model.joblib"
     best_pt_path = models_dir / "nasa_best_model.pt"
     if best_model_name == "lstm":
         best_model_type = "lstm"
-        best_model_rel = "ml/models/nasa_best_model.pt"
+        best_model_rel = "ml/models/nasa_lstm_model.pt"
         if best_joblib_path.exists():
             best_joblib_path.unlink()
-        save_nasa_lstm_checkpoint(
-            model=lstm_model,
-            path=best_pt_path,
-            input_dim=len(feature_columns),
-            hidden_dim=LSTM_HIDDEN_DIM,
-            num_layers=LSTM_NUM_LAYERS,
-            dropout=LSTM_DROPOUT,
-            seq_len=SEQ_LEN,
-            extra_meta=lstm_extra_meta,
-        )
+        if best_pt_path.exists():
+            best_pt_path.unlink()
     else:
         best_model_type = "tree"
         best_model_rel = "ml/models/nasa_best_model.joblib"
