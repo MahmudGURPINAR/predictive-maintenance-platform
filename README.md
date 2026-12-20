@@ -1,189 +1,199 @@
-# Kestirim SCADA — XAI Komuta Merkezi (V2)
+# Predictive Maintenance SCADA Platform
 
-Endüstriyel makinelerden gelen çoklu sensör akışlarını gerçek zamanlı işleyen, **Kalan Faydalı Ömür (RUL)** tahmini ve **5 sınıflı arıza teşhisi** yapan, **maliyet duyarlı eşik optimizasyonu (ROI)** uygulayan, her kararını düşük gecikmeli **SHAP (`TreeExplainer`)** ile açıklayan ve Türkçe bakım reçetesi üreten uçtan uca **SCADA Kestirimci Bakım Platformu**.
+[![CI](https://github.com/MahmudGURPINAR/predictive-maintenance-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/MahmudGURPINAR/predictive-maintenance-platform/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](requirements.txt)
+[![React 18 / TypeScript](https://img.shields.io/badge/React-18%20%7C%20TypeScript-61DAFB.svg)](frontend/package.json)
 
-> **Sıfır Sahte (Mock) Veri Garantisi:** Platformun hiçbir katmanında `Math.random()`, sabit sahte metrik veya uydurma SHAP çıktısı kullanılmaz. Tüm tahminler, alarmlar, maliyet eğrileri ve simülasyon akışları eğitimde görülmemiş gerçek test verileri ile eğitilmiş ML/DL modellerinden ve FastAPI backend'den gelir.
+> **[Türkçe Dokümantasyon](README.tr.md)**
 
-### V2 Yenilikleri
-- **Vercel / Geist Tasarım Sistemi + Koyu/Açık Tema:** Varsayılan göz yormayan mat Koyu tema (`#0A0A0A`) + tek tık Açık tema (`[data-theme="light"]`, `localStorage` kalıcı, FOUC önleyici), `28×28` monochrome inline SVG logo, adaptif [favicon.svg](frontend/public/favicon.svg) ve `tabular-nums` monospace canlı metrikler.
-- **Saf Frontend CSV Dışa Aktarma (`\uFEFF` UTF-8 BOM + OWASP CSV-Injection Korumalı):** Canlı Alarm Akışı, Makine Alarm Geçmişi ve Makine Detay & XAI (+ ilk 5 SHAP + Türkçe bakım reçetesi) tek tıkla Excel uyumlu indirilebilir.
-- **Satır-İçi Onaylı Alarm Temizleme:** Canlı Alarm Akışında `Alarmları Temizle` → `Onayla / İptal` akışı `DELETE /api/v1/alarms` ile SQLite geçmişini temizler ve WebSocket `alarms_cleared` yayınıyla üst bar sayacını anında `0`'a sıfırlar.
-- **Netleştirilmiş Kritik Geçiş & Türkçe Harf Koruması:** Aynı `ACİL MÜDAHALE` bandındaki arıza sınıfı değişimleri `KRİTİK SINIF DEĞİŞİMİ: HDF → PWF` biçiminde raporlanır; teknik ifadelerdeki noktalı `İ` (`/WS/LİVE`, `İDLE`) taşmaları tamamen kaldırılmıştır.
-
----
-
-## 1. Mimari Genel Bakış
-
-```text
-[NASA FD001 & AI4I 2020 Görülmemiş Test Profilleri / Harici ESP32 IoT]
-                          │
-       POST /api/v1/telemetry  (veya Entegre FleetReplaySimulator)
-                          ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│ FastAPI Backend (backend/main.py, :8000)                             │
-│  ├─ Motor A (NASA RUL): PyTorch LSTM + XGBoost TreeExplainer (SHAP)  │
-│  ├─ Motor B (AI4I Fault): XGBoost Weighted + 5-Class + TreeExplainer │
-│  ├─ Sağlık Skoru (0-100): NORMAL / BAKIM PLANLA / ACİL MÜDAHALE      │
-│  ├─ Kural Tabanlı Türkçe Bakım Reçetesi & Anti-Spam Alarm Geçişleri  │
-│  ├─ SQLite WAL Kalıcı Depolama (telemetry_logs, alarms)              │
-│  └─ WS /ws/live Canlı SCADA Yayını                                   │
-└──────────────────────────────────────────────────────────────────────┘
-                          │  REST + WebSocket
-                          ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│ SCADA Komuta Merkezi (frontend/, React + Vite + Tailwind + Recharts) │
-│  1. Canlı Filo İzleme & Alarm Akışı (6 Makine + Dinamik ESP32 IoT)   │
-│  2. Makine Detay & XAI Deep Dive (Canlı Trend + SHAP + Reçete)       │
-│  3. What-If & Maliyet/ROI Simülatörü (Sıfır DB Yazma + 91 Eşik)      │
-│  4. Model Laboratuvarı (4 RUL + 6 İkili + 5x5 Matris + Özellikler)   │
-└──────────────────────────────────────────────────────────────────────┘
-```
-
-### 6 Makinelik Canlı Filo (`simulator/replay_stream.py`)
-- **Motor A — Turbofan Motorları (`nasa_rul`, NASA C-MAPSS FD001 görülmemiş `test_FD001.txt`):**
-  - `MCH-001` (Ünite #12 — Sağlıklı, 217 döngü)
-  - `MCH-002` (Ünite #17 — Yavaş Aşınan, 165 döngü)
-  - `MCH-003` (Ünite #34 — Kritik, 203 döngü)
-- **Motor B — Endüstriyel Tezgahlar (`ai4i_fault`, AI4I 2020 görülmemiş `%15` test bölmesi):**
-  - `MCH-004` (Sağlıklı, 120 döngü)
-  - `MCH-005` (Yavaş Aşınan / Termal Risk, 120 döngü)
-  - `MCH-006` (Kritik Arıza Profili: `HDF/OSF/PWF/TWF`, 120 döngü)
-- **Donanımdan Bağımsız ESP32/IoT Desteği:** `POST /api/v1/telemetry` uç noktasına `source_type: "iot_esp32"` gönderen harici cihazlar sensör imzasına göre otomatik olarak Motor A veya Motor B'ye yönlendirilir ve Sekme 1'de dinamik olarak belirir.
+An end-to-end industrial predictive maintenance and SCADA monitoring platform combining dual machine learning engines—**NASA C-MAPSS FD001** Remaining Useful Life (RUL) forecasting and **AI4I 2020** cost-sensitive multi-class fault diagnosis—with real-time SHAP explainability, actionable maintenance recipes, and live WebSocket telemetry. Designed around strict train/validation/test isolation, non-persistent What-If simulation, and hardware-agnostic `iot_esp32` ingestion.
 
 ---
 
-## 2. Önkoşullar ve Kurulum
+## Live Interface Preview
 
-### Sistem Gereksinimleri
-- **İşletim Sistemi:** Windows x64 (PowerShell)
-- **Python:** `3.13.5` (`.venv` sanal ortamı)
-- **Node.js / npm:** `Node.js v24+`, `npm 11+`
-- *(Opsiyonel)* NVIDIA GPU + CUDA `12.6` (PyTorch LSTM GPU hızlandırması için; yoksa CPU otomatik kullanılır)
+### 1. Live Fleet Monitor & Alarm Feed
+Real-time 6-machine SCADA fleet monitoring (`MCH-001`..`MCH-006`), health KPI cards, live simulator controls (`1x`/`5x`/`10x`), persistent SQLite alarm stream with inline clear, and CSV export.
 
-### Adım 1 — Python Ortamı ve Bağımlılıklar
-```powershell
-python -m venv .venv
-.\.venv\Scripts\pip.exe install -r requirements.txt
+![Live Fleet Monitor and Alarm Feed](docs/images/fleet-monitor.png)
+
+### 2. Machine Detail, Sensor Trends, SHAP XAI & Maintenance Recipe
+Per-machine multi-sensor trend charts, live `TreeExplainer` SHAP root-cause breakdown, and rule-based maintenance action cards tailored to the detected failure mode or dominant sensor family.
+
+![Machine Detail, Sensor Trends, SHAP XAI and Maintenance Recipe](docs/images/machine-xai.png)
+
+### 3. Non-Persistent What-If Simulator & Dynamic Cost/ROI Curve
+Interactive sensor perturbation sliders that run live dual-engine inference and SHAP attribution without mutating the database or live fleet state, paired with a 91-point dynamic FN/FP cost-threshold optimizer.
+
+![Non-Persistent What-If Simulator and Dynamic Cost/ROI Curve](docs/images/whatif-roi.png)
+
+### 4. Model Lab
+Offline benchmark comparison across NASA RUL regressors, AI4I imbalanced binary classifiers (weighting vs. SMOTE), 5-class fault diagnosis metrics, and confusion matrices.
+
+![Model Lab Benchmarks and Confusion Matrices](docs/images/model-lab.png)
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    SIM["Unseen Test Replay Fleet (MCH-001..MCH-006)"] --> API["FastAPI REST & WebSocket (/ws/live)"]
+    ESP["Hardware-Agnostic IoT / ESP32 (iot_esp32)"] --> API
+
+    API --> ROUTE["Auto-Routing Decision Engine"]
+    ROUTE --> MOTORA["Motor A: NASA C-MAPSS RUL (PyTorch LSTM + XGBoost TreeExplainer)"]
+    ROUTE --> MOTORB["Motor B: AI4I 2020 Faults (Weighted Binary + 5-Class XGBoost + TreeExplainer)"]
+
+    MOTORA --> API
+    MOTORB --> API
+
+    API --> DB["SQLite WAL Persistence (Telemetry & Alarms)"]
+    API --> UI["React SCADA Frontend (Vite + Tailwind + Recharts)"]
 ```
-*(Opsiyonel — NVIDIA CUDA 12.6 GPU desteği için):*
-```powershell
-.\.venv\Scripts\pip.exe install torch --index-url https://download.pytorch.org/whl/cu126
+
+---
+
+## Core Capabilities & Verified Benchmarks
+
+### Motor A — NASA C-MAPSS FD001 RUL Forecasting
+- **Leakage-free protocol:** Strict 80/20 `unit_id` split (80 train units / 20 validation units), clipped target `RUL <= 125`, train-only constant-column pruning and `StandardScaler`, 107 rolling/trend features, `seq_len = 20`, evaluated on 100 unseen test engines.
+- **Live serving:** PyTorch LSTM delivers RUL predictions while XGBoost `TreeExplainer` (initialized in memory on startup) computes top-5 SHAP root causes in `<5 ms/call`.
+
+| Model | Role | Val RMSE | Val R² | Test RMSE | Test R² | Test MAE | NASA Score |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **PyTorch LSTM** | Live RUL predictor | **12.20** | **0.9144** | **15.48** | **0.8507** | **10.77** | **560.1** |
+| **XGBoost** | Live `TreeExplainer` SHAP | 14.83 | 0.8736 | 17.06 | 0.8187 | 12.39 | 789.0 |
+| LightGBM | Benchmark | 14.84 | 0.8735 | 17.36 | 0.8123 | 12.42 | 909.2 |
+| Random Forest | Benchmark | 15.29 | 0.8657 | 17.50 | 0.8092 | 12.23 | 925.7 |
+
+### Motor B — AI4I 2020 Fault Diagnosis & Cost Optimization
+- **Leakage-free protocol:** Stratified 70/15/15 split (`7,000` train / `1,500` validation / `1,500` unseen test), 9 physics-informed features (including `temp_diff`, `mech_power`, `wear_torque`), with live `TreeExplainer` SHAP latency around `1–2 ms/call`.
+- **Binary imbalance benchmark (6 candidates — RF, XGBoost, LightGBM × class weighting vs. SMOTE):**
+  - Winner: **`XGBoost (scale_pos_weight)`** — Val F1 `0.8713`, Val ROC-AUC `0.9913` | Unseen Test ROC-AUC `0.9791`, PR-AUC `0.8175`, `@0.50` F1 `0.7843` / Recall `78.4%` (`FN = 11`, `FP = 11`).
+- **Cost-sensitive threshold optimization (`FN = 50,000`, `FP = 1,500`, 91 thresholds `0.05..0.95`):**
+  - Optimal threshold **`0.09`** cuts validation cost from `359,000` to `208,500` (**`41.9%` savings**).
+  - On unseen test data, raises Recall from **`78.4%` -> `82.4%`** (`FN: 11 -> 9`) and reduces total cost from `566,500` to `525,000` (**`7.3%` savings**).
+- **5-class fault diagnosis (`Normal`, `TWF`, `HDF`, `PWF`, `OSF`):**
+  - Winner: **`XGBoost (5-Class)`** — Val Macro-F1 `0.7886` | Unseen Test Accuracy `98.13%`, Macro-F1 `0.7587`, Weighted-F1 `0.9840` (`OSF` F1 `1.00`, `HDF` `0.91`, `PWF` `0.89`; `TWF` has 7 rare test instances).
+
+### Product & Platform Highlights
+- **6-Machine Unseen Test Fleet + `iot_esp32` Auto-Routing:** Replays unseen NASA (`MCH-001`..`MCH-003`) and AI4I (`MCH-004`..`MCH-006`) profiles while automatically routing external `iot_esp32` payloads to Motor A or Motor B based on incoming sensor keys.
+- **Non-Persistent What-If & Dynamic ROI:** Perturb sensor values in isolation with zero DB/fleet side effects, and recalculate FN/FP cost curves dynamically across 91 thresholds.
+- **Operational SCADA UX:** SQLite WAL alarm persistence with state-transition anti-spam, inline alarm clearing synced over WebSocket, CSV export (UTF-8 BOM with formula-injection hardening), and dark/light theme support.
+
+---
+
+## Quick Start
+
+### Option 1: Docker Compose (Recommended)
+
+```bash
+docker compose up --build
 ```
 
-### Adım 2 — Frontend Bağımlılıkları
-```powershell
+- **SCADA Frontend:** `http://localhost:5173`
+- **Backend API & Swagger Docs:** `http://localhost:8000/docs`
+
+### Option 2: Manual Local Setup (Linux / macOS / Windows)
+
+1. **Create a Python virtual environment and install dependencies (CPU PyTorch):**
+
+   ```bash
+   python -m venv .venv
+   # Linux / macOS:
+   source .venv/bin/activate
+   # Windows (PowerShell):
+   # .venv\Scripts\Activate.ps1
+
+   pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.14.1"
+   pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+   ```
+
+2. **Start the FastAPI backend:**
+
+   ```bash
+   uvicorn backend.main:app --host 127.0.0.1 --port 8000
+   ```
+
+3. **Start the React frontend (in a second terminal):**
+
+   ```bash
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+4. **Optional — Stream telemetry from the external CLI / ESP32 client:**
+
+   ```bash
+   python -m simulator.replay_stream --speed 5 --source-mode iot_esp32
+   ```
+
+*Windows shortcut:* `Baslat.bat` is also provided as an optional one-click launcher for local Windows sessions.
+
+---
+
+## Datasets & Reproducing Training (`data/raw/`)
+
+Trained model artifacts (`ml/models/`), evaluation reports (`ml/reports/`), and unseen test replay profiles (`data/processed/`) are bundled in the repository so the application runs immediately out of the box. Raw datasets are excluded via `.gitignore` and are only needed if you want to re-run training from scratch.
+
+1. **NASA C-MAPSS FD001**
+   - Sources: [NASA Data Repository](https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data) | [Kaggle Mirror](https://www.kaggle.com/datasets/behrad3d/nasa-cmaps)
+   - Place in `data/raw/`: `train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt`
+
+2. **UCI AI4I 2020 Predictive Maintenance Dataset**
+   - Source: [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset)
+   - Place in `data/raw/`: `ai4i2020.csv`
+
+3. **Re-run training pipelines:**
+
+   ```bash
+   python -m ml.01_nasa_rul_train
+   python -m ml.02_ai4i_fault_train
+   ```
+
+---
+
+## REST API & WebSocket Reference
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/health` | Service status, loaded models, DB readiness, and active WebSocket count (also exposed at `/health`) |
+| `POST` | `/api/v1/telemetry` | Ingest telemetry (`nasa_rul`, `ai4i_fault`, or `iot_esp32`), run inference + SHAP + recipe, persist, and broadcast |
+| `GET` | `/api/v1/fleet` | Latest in-memory prediction snapshot for all active machines |
+| `GET` | `/api/v1/telemetry/recent` | Query recent persisted telemetry logs (`machine_id`, `limit`) |
+| `GET` | `/api/v1/alarms` | Query persisted state-transition alarms (`machine_id`, `severity`, `limit`, `offset`) |
+| `DELETE` | `/api/v1/alarms` | Clear all persisted alarms and broadcast `alarms_cleared` to connected clients |
+| `POST` | `/api/v1/what-if` | Run non-persistent single-point What-If prediction, SHAP attribution, and recipe |
+| `POST` | `/api/v1/cost-simulation` | Recompute the 91-point FN/FP cost curve and optimal threshold dynamically |
+| `GET` | `/api/v1/model-metrics` | Return offline benchmark metrics, feature importances, cost curve, and confusion matrices |
+| `POST` | `/api/v1/simulator/control` | Control integrated fleet replay (`start`, `pause`, `reset`, speed `1`/`5`/`10`) |
+| `GET` | `/api/v1/simulator/status` | Return current simulator state, speed, and attached controller status |
+| `WS` | `/ws/live` | Live SCADA stream: initial `snapshot`, `ping`/`pong`, `telemetry_update`, `alarm`, `simulator_status`, `alarms_cleared` |
+
+---
+
+## Testing & Development
+
+Run the full Python test suite (ML artifacts, leakage guards, FastAPI/WebSocket/SQLite WAL contracts, and simulator verification):
+
+```bash
+pip install -r requirements-dev.txt
+pytest -v
+```
+
+Run frontend typecheck and production bundle build:
+
+```bash
 cd frontend
-npm install
-cd ..
+npm run typecheck
+npm run build
 ```
 
 ---
 
-## 3. Çalıştırma Adımları (Kopyala-Yapıştır)
+## License
 
-Eğitilmiş modeller (`ml/models/`), raporlar (`ml/reports/`) ve görülmemiş test simülasyon profilleri (`data/processed/`) hazır olduğundan Windows'ta tek tıkla veya iki terminalle platformu başlatabilirsiniz:
-
-### Tek Tıkla Başlatma (Windows)
-Proje kökündeki **`Baslat.bat`** dosyasına çift tıklayın (veya PowerShell'de `.\Baslat.bat`). Betik `.venv` ve `frontend/node_modules` kontrollerini yapar, Backend (`:8000`) ve Frontend (`:5173`) pencerelerini açar, `/health` hazır olunca tarayıcıda `http://127.0.0.1:5173` adresini otomatik başlatır.
-
-### Manuel Başlatma — Terminal 1: FastAPI Backend & Entegre Simülatör (`:8000`)
-```powershell
-.\.venv\Scripts\uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000
-```
-- **Swagger / OpenAPI:** `http://127.0.0.1:8000/docs`
-- **Sağlık Kontrolü:** `http://127.0.0.1:8000/api/v1/health`
-
-### Terminal 2 — SCADA Frontend Komuta Merkezi (`:5173`)
-```powershell
-cd frontend
-npm run dev
-```
-- Tarayıcıda açın: **`http://127.0.0.1:5173`** (veya `http://localhost:5173`)
-- Üst kontrol çubuğundan **`Başlat`** (`1x` / `5x` / `10x`) butonuna basarak 6 makinenin canlı akışını başlatabilirsiniz.
-
-### Terminal 3 (Opsiyonel) — Bağımsız Harici CLI / ESP32-IoT Akışı
-Backend çalışırken bağımsız HTTP istemcisiyle `iot_esp32` veya `native` telemetri basmak için:
-```powershell
-.\.venv\Scripts\python.exe -m simulator.replay_stream --speed 5 --source-mode iot_esp32
-```
-*(Yardım ve tüm bayraklar için: `.\.venv\Scripts\python.exe -m simulator.replay_stream --help`)*
-
-### (Opsiyonel) Modelleri Ham Veriden Sıfırdan Eğitme
-Ham veri dosyaları (`train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt`, `ai4i2020.csv`) `data/raw/` altında mevcutsa:
-```powershell
-.\.venv\Scripts\python.exe -m ml.01_nasa_rul_train
-.\.venv\Scripts\python.exe -m ml.02_ai4i_fault_train
-```
-
----
-
-## 4. 4 SCADA Sekmesi
-
-1. **Canlı Filo İzleme (`FleetOverviewTab`):** `Başlat / Duraklat / Sıfırla` + `1x / 5x / 10x` hız kontrol barı, 4 canlı filo KPI kutusu, Motor A (`MCH-001`..`MCH-003`) ve Motor B (`MCH-004`..`MCH-006`) + dinamik harici `iot_esp32` sağlık kartları (`0–100` skor, RUL veya Arıza Riski/Sınıfı, `#1` SHAP kök nedeni, canlı SVG trend) ve sağda önem/makine filtreli canlı alarm akışı (**Alarm CSV dışa aktarma**, `SQLite Yenile`, satır-içi onaylı **Alarmları Temizle**).
-2. **Makine Detay & XAI Deep Dive (`MachineDetailTab`):** Makine seçici, `GET /api/v1/telemetry/recent` + `GET /api/v1/alarms` SQLite hidrasyonu + canlı WS birleştirme, çoklu sensör canlı Recharts zaman serileri, yatay `TreeExplainer` SHAP kök neden grafiği, Türkçe bakım reçetesi kartı, **XAI & Reçete CSV dışa aktarma** ve **Makine Alarm Geçmişi CSV dışa aktarma**.
-3. **What-If & Maliyet/ROI Simülatörü (`WhatIfCostTab`):** Veritabanına hiç yazmadan (`persisted: false`) Motor B (AI4I 5 sürgü + `L/M/H`) ve Motor A (NASA 6 sürgü + tam 17 kanal) interaktif sensör simülasyonu, gerçek test ön-ayarları (3 sağlık bandı) + canlı makineden kopyalama + anlık SHAP/reçete; dinamik `FN`/`FP` maliyet girdileriyle 91 noktalı (`0.05–0.95`) optimal karar eşiği ve `0.50` baz eşiğe kıyasla ROI tasarruf eğrisi.
-4. **Model Laboratuvarı (`ModelLabTab`):** 4 NASA RUL modelinin (RF, XGBoost, LightGBM, PyTorch LSTM) `RMSE`/`R²`/`NASA Asimetrik Skor` kıyası, 6 AI4I ikili adayının (`class_weight`/`scale_pos_weight` vs `SMOTE`) kıyası, 5-sınıflı sınıf bazlı metrikler (`Normal`, `TWF`, `HDF`, `PWF`, `OSF`), ikili (`@0.50` vs `@0.09`) + `5×5` ısı haritalı karmaşıklık matrisleri ve global özellik önem sıralaması.
-
----
-
-## 5. Backend REST & WebSocket Sözleşmesi
-
-| Yöntem | Uç Nokta | Açıklama |
-|---|---|---|
-| `GET` | `/api/v1/health` (ve `/health`) | Yüklü model adları, DB durumu, aktif WS sayısı ve simülatör durumu |
-| `POST` | `/api/v1/telemetry` | Donanımdan bağımsız telemetri alımı (`nasa_rul`, `ai4i_fault`, `iot_esp32`) |
-| `GET` | `/api/v1/fleet` | Tüm aktif makinelerin anlık son tahmin snapshot'ı |
-| `GET` | `/api/v1/telemetry/recent` | Makine bazlı filtrelenebilir son telemetri kayıtları (SQLite) |
-| `GET` | `/api/v1/alarms` | Makine ve önem (`warning`/`critical`) filtreli kalıcı alarm geçmişi |
-| `DELETE` | `/api/v1/alarms` | SQLite `alarms` tablosunu temizler ve WS istemcilerine `alarms_cleared` yayınlar |
-| `POST` | `/api/v1/what-if` | DB/WS yan etkisiz (`persisted: false`) anlık tahmin + SHAP + bakım reçetesi |
-| `POST` | `/api/v1/cost-simulation` | Dinamik `fn_cost`/`fp_cost` değerlerine göre 91 noktalı maliyet eğrisi ve ROI |
-| `GET` | `/api/v1/model-metrics` | Birleşik ML model metrikleri, karmaşıklık matrisleri ve maliyet özeti |
-| `POST` | `/api/v1/simulator/control` | Entegre simülatör kontrolü (`start`/`pause`/`reset`, `speed: 1\|5\|10`) |
-| `GET` | `/api/v1/simulator/status` | Güncel simülatör durumu ve hız bilgisi |
-| `WS` | `/ws/live` | Canlı SCADA yayını (`snapshot`, `telemetry_update`, `alarm`, `alarms_cleared`, `simulator_status`, `ping`/`pong`) |
-
----
-
-## 6. Doğrulanmış Model Metrikleri
-
-### Motor A — NASA C-MAPSS FD001 (`unit_id` bazlı %80/%20 bölme, `RUL <= 125`, 107 özellik)
-| Model | Val RMSE | Val R² | Test RMSE | Test R² | Test NASA Skor | Rol |
-|---|---:|---:|---:|---:|---:|---|
-| **PyTorch LSTM** | **12.2035** | **0.9144** | **15.4829** | **0.8507** | **560.1** | **En İyi Genel (Canlı Tahmin)** |
-| **XGBoost** | 14.8336 | 0.8736 | 17.0637 | 0.8187 | 789.0 | **En İyi Ağaç (Canlı `TreeExplainer` SHAP ~4 ms)** |
-| LightGBM | 14.8360 | 0.8735 | 17.3601 | 0.8123 | 909.2 | Kıyaslama Adayı |
-| Random Forest | 15.2881 | 0.8657 | 17.5020 | 0.8092 | 925.7 | Kıyaslama Adayı |
-
-### Motor B — AI4I 2020 (Katmanlı %70 Train / %15 Val / %15 Test, 9 özellik)
-| Görev | Kazanan Model | Doğrulama Metriği | Görülmemiş Test Sonucu |
-|---|---|---|---|
-| İkili Arıza Riski | `xgboost_weighted` (`scale_pos_weight`) | Val F1 `0.8713`, ROC-AUC `0.9913` | Test **ROC-AUC `0.9791`**, `@0.50` F1 `0.7843` / Recall `%78.4` |
-| Maliyet Optimizasyonu (`FN=50K`, `FP=1.5K`) | `optimal_threshold = 0.09` | Val tasarruf **₺150.500 (`%41.9`)** | Test Recall **`%82.4`**, tasarruf **₺41.500 (`%7.3`)** |
-| 5-Sınıflı Teşhis (`Normal/TWF/HDF/PWF/OSF`) | `xgboost_mc` | Val Macro-F1 `0.7886` | Test **Doğruluk `%98.13`**, Macro-F1 `0.7587`, Weighted-F1 `0.9840` |
-| Canlı XAI (`TreeExplainer`) | `ai4i_tree_explainer.joblib` | — | Ortalama **~1.2–2.0 ms/çağrı** |
-
----
-
-## 7. Otomatik Doğrulama Komutları
-
-Platformun tüm katmanlarını uçtan uca doğrulamak için proje kökünden aşağıdaki komutları çalıştırabilirsiniz:
-
-```powershell
-# ML Hattı: ML artefaktları, sıfır veri sızıntısı, GPU/CPU çıkarım ve SHAP gecikme doğrulaması (6/6)
-.\.venv\Scripts\python.exe -m ml.verify_ml
-
-# Backend & API: FastAPI REST, WS /ws/live, SQLite WAL, What-If, Maliyet ve ESP32 doğrulaması (6/6)
-.\.venv\Scripts\python.exe -m backend.verify_backend
-
-# Canlı Filo Simülatörü: 6 makinelik canlı filo simülatörü, hız/duraklat/sıfırla ve harici CLI/ESP32 doğrulaması (6/6)
-.\.venv\Scripts\python.exe -m simulator.verify_simulator
-
-# Frontend: Frontend TypeScript tip denetimi ve üretim derlemesi
-npm run --prefix frontend typecheck
-npm run --prefix frontend build
-```
-
-### Doğrulama & Güvenlik Özeti (V2)
-- **Uçtan Uca Regresyon:** `18/18 PASSED` (`ml.verify_ml` 6/6, `backend.verify_backend` 6/6, `simulator.verify_simulator` 6/6), `typecheck` ve `build` 0 hata.
-- **Güvenlik Kapısı:** `npm audit` **0 zafiyet** (200 paket), 0 gizli anahtar/`.env` sızıntısı, yalnızca açık `localhost`/`127.0.0.1` CORS listesi, 0 XSS vektörü, PyTorch `weights_only=True`, SQLAlchemy parametreli ORM ve OWASP CSV-injection korumalı UTF-8 BOM dışa aktarma.
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
